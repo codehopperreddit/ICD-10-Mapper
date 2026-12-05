@@ -1,25 +1,16 @@
 import { getEnv } from "@/lib/server/env";
-import { verifyDownloadToken } from "@/lib/server/r2";
 import { apiError } from "@/lib/server/respond";
 
-
-// No session auth here — the signed token IS the authorization.
+// No auth: the unguessable job ID is the capability.
 export async function GET(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ jobId: string }> }
 ): Promise<Response> {
   const env = getEnv();
   const { jobId } = await params;
-  const token = new URL(req.url).searchParams.get("token") ?? "";
-  const verified = await verifyDownloadToken(env, token);
-  if (!verified || verified.jobId !== jobId) {
-    return apiError("forbidden", "Invalid or expired token", 403);
-  }
 
-  const job = await env.DB.prepare(
-    "SELECT r2_output_key FROM bulk_jobs WHERE id = ?1 AND user_id = ?2"
-  )
-    .bind(jobId, verified.userId)
+  const job = await env.DB.prepare("SELECT r2_output_key FROM bulk_jobs WHERE id = ?1")
+    .bind(jobId)
     .first<{ r2_output_key: string | null }>();
   if (!job?.r2_output_key) return apiError("not_found", "Output not ready", 404);
 

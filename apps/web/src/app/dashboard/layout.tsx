@@ -1,13 +1,9 @@
 import Link from "next/link";
-import { UserButton } from "@clerk/nextjs";
 
 
 const NAV = [
-  { href: "/dashboard", label: "Overview", icon: HomeIcon },
   { href: "/dashboard/search", label: "Search", icon: SearchIcon },
   { href: "/dashboard/bulk", label: "Bulk CSV", icon: TableIcon },
-  { href: "/dashboard/keys", label: "API keys", icon: KeyIcon },
-  { href: "/dashboard/billing", label: "Billing", icon: CardIcon },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -44,8 +40,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <span>ICD<span className="text-brand-600">·</span>Mapper</span>
             </Link>
           </div>
-          <span className="hidden text-sm font-medium text-slate-500 sm:block">Dashboard</span>
-          <UserButton afterSignOutUrl="/" />
+          <span className="hidden text-sm font-medium text-slate-500 sm:block">
+            Free · no sign-up required
+          </span>
+          <Link href="/docs" className="text-sm text-slate-600 hover:text-brand-700">
+            API docs
+          </Link>
         </header>
 
         <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-2 text-sm sm:hidden">
@@ -96,13 +96,6 @@ function LogoMark() {
   );
 }
 
-function HomeIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z" />
-    </svg>
-  );
-}
 function SearchIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -116,22 +109,6 @@ function TableIcon() {
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
-    </svg>
-  );
-}
-function KeyIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="7.5" cy="15.5" r="4.5" />
-      <path d="m10.7 12.3 9.3-9.3M16 6l3 3M14 8l3 3" />
-    </svg>
-  );
-}
-function CardIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="5" width="20" height="14" rx="2" />
-      <path d="M2 10h20M6 15h2" />
     </svg>
   );
 }

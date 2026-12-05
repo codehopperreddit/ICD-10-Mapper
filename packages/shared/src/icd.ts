@@ -20,7 +20,6 @@ export type BulkJobStatus = "queued" | "processing" | "completed" | "failed";
 
 export interface BulkJob {
   id: string;
-  user_id: string;
   r2_input_key: string;
   r2_output_key: string | null;
   status: BulkJobStatus;

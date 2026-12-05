@@ -18,15 +18,21 @@ export interface Env {
   CACHE: KVNamespace;
   STORAGE: R2Bucket;
 
+  /** Per-IP burst limiters (Workers Rate Limiting). Optional so local dev fails open. */
+  SEARCH_RATE_LIMITER?: RateLimiter;
+  BULK_RATE_LIMITER?: RateLimiter;
+
   // Vars
   INGEST_R2_PREFIX?: string;
-  /** Comma-separated list of emails allowed to hit admin-only routes. */
-  ADMIN_EMAILS?: string;
 
   // Secrets
-  CLERK_SECRET_KEY?: string;
-  PADDLE_WEBHOOK_SECRET?: string;
-  RAZORPAY_KEY_SECRET?: string;
+  /** Bearer token required by the admin-only routes (POST /api/admin/ingest). */
+  ADMIN_TOKEN?: string;
+}
+
+/** Workers Rate Limiting binding. */
+export interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
 /** Access Cloudflare bindings from within a route handler / server component. */

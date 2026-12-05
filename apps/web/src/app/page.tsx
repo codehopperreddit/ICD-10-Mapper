@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { TIERS } from "@icd-mapper/shared";
 import { PublicSearchDemo } from "@/components/PublicSearchDemo";
 
 
@@ -12,8 +11,7 @@ export default function LandingPage() {
       <Features />
       <HowItWorks />
       <CodeExample />
-      <Pricing />
-      <PaymentRegions />
+      <FreeForEveryone />
       <FinalCta />
       <Footer />
     </main>
@@ -33,12 +31,12 @@ function SiteHeader() {
         <nav className="hidden items-center gap-6 text-sm sm:flex">
           <Link href="#features" className="text-slate-600 hover:text-slate-900">Features</Link>
           <Link href="#how" className="text-slate-600 hover:text-slate-900">How it works</Link>
-          <Link href="#pricing" className="text-slate-600 hover:text-slate-900">Pricing</Link>
+          <Link href="#free" className="text-slate-600 hover:text-slate-900">Free to use</Link>
           <Link href="/docs" className="text-slate-600 hover:text-slate-900">API docs</Link>
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/sign-in" className="btn-secondary">Sign in</Link>
-          <Link href="/sign-up" className="btn-primary">Get started</Link>
+          <Link href="/dashboard/bulk" className="btn-secondary">Bulk CSV</Link>
+          <Link href="/dashboard/search" className="btn-primary">Open the app</Link>
         </div>
       </div>
     </header>
@@ -74,15 +72,15 @@ function Hero() {
 
         <div className="mt-10 flex flex-col items-center justify-center gap-3 text-sm text-slate-500 sm:flex-row">
           <span className="inline-flex items-center gap-2">
-            <CheckIcon /> No credit card to try
+            <CheckIcon /> 100% free
           </span>
           <span className="hidden sm:inline">·</span>
           <span className="inline-flex items-center gap-2">
-            <CheckIcon /> 20 free lookups per IP per day
+            <CheckIcon /> No sign-up or API key
           </span>
           <span className="hidden sm:inline">·</span>
           <span className="inline-flex items-center gap-2">
-            <CheckIcon /> Sign up for unlimited
+            <CheckIcon /> No daily quotas
           </span>
         </div>
       </div>
@@ -97,7 +95,7 @@ function SocialProof() {
         <Stat value="70k+" label="ICD-10-CM codes indexed" />
         <Stat value="<100ms" label="Average search latency" />
         <Stat value="99.9%" label="Edge uptime (Cloudflare)" />
-        <Stat value="100k" label="Rows per CSV upload" />
+        <Stat value="10k" label="Rows per CSV upload" />
       </div>
     </section>
   );
@@ -125,7 +123,7 @@ const FEATURES = [
   },
   {
     title: "Simple REST API",
-    body: "One bearer token, JSON in / JSON out. Drop it into your EHR, RCM workflow, or scribe pipeline.",
+    body: "No keys, no tokens — JSON in / JSON out. Drop it into your EHR, RCM workflow, or scribe pipeline.",
     Icon: ApiIcon,
   },
   {
@@ -135,12 +133,12 @@ const FEATURES = [
   },
   {
     title: "HIPAA-friendly architecture",
-    body: "Stateless edge workers, no PHI persisted beyond ephemeral CSV jobs. Bring your own BAA on the Enterprise plan.",
+    body: "Stateless edge workers, no PHI persisted beyond ephemeral CSV jobs.",
     Icon: ShieldIcon,
   },
   {
     title: "Built for developers",
-    body: "Versioned API keys, per-key usage stats, predictable JSON, and CORS so you can call it from a SPA.",
+    body: "Predictable JSON, 1-hour edge caching, and generous per-IP burst limits so scripts just work.",
     Icon: CodeIcon,
   },
 ];
@@ -155,7 +153,7 @@ function Features() {
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-base text-slate-600">
           Everything you need to turn free-text clinical descriptions into clean,
-          billable ICD-10 codes — without paying for a legacy enterprise suite.
+          billable ICD-10 codes — free, without a legacy enterprise suite.
         </p>
       </div>
       <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -222,8 +220,7 @@ function HowItWorks() {
 }
 
 function CodeExample() {
-  const curl = `curl "https://icd-mapper-api.workers.dev/api/search?q=type+2+diabetes+with+neuropathy" \\
-  -H "Authorization: Bearer icdm_live_xxxxxxxxxxxx"`;
+  const curl = `curl "https://icd-mapper.pages.dev/api/search?q=type+2+diabetes+with+neuropathy"`;
 
   const response = `{
   "query": "type 2 diabetes with neuropathy",
@@ -250,23 +247,22 @@ function CodeExample() {
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">For developers</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            One bearer token. Predictable JSON.
+            No API key. Predictable JSON.
           </h2>
           <p className="mt-4 text-base text-slate-600">
             Send a free-text query, get back ranked ICD-10-CM codes with confidence
-            scores. Generate keys from the dashboard, scope them per environment,
-            and revoke them any time.
+            scores. No sign-up, no API key, no billing — just call the endpoint.
           </p>
           <div className="mt-6 flex gap-3">
             <Link href="/docs" className="btn-primary">Read the API docs</Link>
-            <Link href="/sign-up" className="btn-secondary">Get a key</Link>
+            <Link href="/dashboard/search" className="btn-secondary">Try it in the browser</Link>
           </div>
           <ul className="mt-6 space-y-2 text-sm text-slate-600">
             <li className="flex items-start gap-2">
               <CheckIcon className="mt-0.5" /> JSON over HTTPS, CORS enabled
             </li>
             <li className="flex items-start gap-2">
-              <CheckIcon className="mt-0.5" /> Rate limits returned in response headers
+              <CheckIcon className="mt-0.5" /> Only rate-limited on abusive request bursts
             </li>
             <li className="flex items-start gap-2">
               <CheckIcon className="mt-0.5" /> 1-hour edge cache on identical queries
@@ -302,126 +298,45 @@ function CodeBlock({ label, code }: { label: string; code: string }) {
   );
 }
 
-function Pricing() {
-  const tiers = [
+function FreeForEveryone() {
+  const perks = [
     {
-      id: "free" as const,
-      featured: false,
-      tagline: "Try it without a credit card",
-      perks: [
-        "50 lookups / day",
-        "Single search UI",
-        "CSV uploads up to 100 rows",
-        "Community support",
-      ],
+      title: "Unlimited everyday use",
+      body: "No daily quotas. Search and map as much as you need — only abusive bursts (over 120 lookups a minute from one IP) are throttled.",
     },
     {
-      id: "pro" as const,
-      featured: true,
-      tagline: "For growing clinics and billers",
-      perks: [
-        "5,000 lookups / day",
-        "Bulk CSV up to 10,000 rows",
-        "API keys with per-key analytics",
-        "Email support",
-      ],
+      title: "No account needed",
+      body: "No sign-up, no login, no API key. Open the app or call the API directly.",
     },
     {
-      id: "api" as const,
-      featured: false,
-      tagline: "For HealthTech and EHR vendors",
-      perks: [
-        "10,000 lookups / day",
-        "Bulk CSV up to 100,000 rows",
-        "Priority support",
-        "Higher CSV concurrency",
-      ],
+      title: "Bulk CSV included",
+      body: "Upload CSVs of up to 10,000 rows and download the enriched file when it's done.",
     },
   ];
 
   return (
-    <section id="pricing" className="border-t border-slate-200 bg-white">
+    <section id="free" className="border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-6xl px-6 py-24">
         <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Pricing</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Free to use</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Simple pricing, scaled by usage
+            Free for everyone. No paywall.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base text-slate-600">
-            Every plan includes the full ICD-10-CM index, the bulk CSV pipeline,
-            and the same low-latency edge infrastructure.
+            The full ICD-10-CM index, the bulk CSV pipeline, and the REST API —
+            all free, on the same low-latency edge infrastructure.
           </p>
         </div>
         <div className="mt-12 grid gap-6 lg:grid-cols-3">
-          {tiers.map((t) => {
-            const cfg = TIERS[t.id];
-            return (
-              <div
-                key={t.id}
-                className={`relative flex flex-col rounded-2xl p-7 ${
-                  t.featured
-                    ? "border-2 border-brand-500 bg-gradient-to-br from-white to-brand-50 shadow-xl"
-                    : "border border-slate-200 bg-white shadow-sm"
-                }`}
-              >
-                {t.featured && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white shadow">
-                    Most popular
-                  </span>
-                )}
-                <div>
-                  <h3 className="text-xl font-semibold text-slate-900">{cfg.label}</h3>
-                  <p className="mt-1 text-sm text-slate-500">{t.tagline}</p>
-                </div>
-                <div className="mt-6 flex items-baseline gap-1">
-                  <span className="text-4xl font-bold tracking-tight text-slate-900">
-                    {cfg.price.split("/")[0]}
-                  </span>
-                  {cfg.price.includes("/") && (
-                    <span className="text-sm text-slate-500">
-                      /{cfg.price.split("/")[1]}
-                    </span>
-                  )}
-                </div>
-                <ul className="mt-6 flex-1 space-y-3 text-sm">
-                  {t.perks.map((p) => (
-                    <li key={p} className="flex items-start gap-2 text-slate-700">
-                      <CheckIcon className="mt-0.5 text-brand-600" />
-                      <span>{p}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href="/sign-up"
-                  className={`mt-8 ${t.featured ? "btn-primary" : "btn-secondary"}`}
-                >
-                  {t.id === "free" ? "Start free" : `Choose ${cfg.label}`}
-                </Link>
+          {perks.map((p) => (
+            <div key={p.title} className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+              <div className="flex items-center gap-2">
+                <CheckIcon className="text-brand-600" />
+                <h3 className="text-lg font-semibold text-slate-900">{p.title}</h3>
               </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PaymentRegions() {
-  return (
-    <section className="mx-auto max-w-6xl px-6 py-12">
-      <div className="card flex flex-col items-center gap-4 text-center sm:flex-row sm:justify-around sm:text-left">
-        <div>
-          <h3 className="text-base font-semibold text-slate-900">International customers</h3>
-          <p className="mt-1 text-sm text-slate-600">
-            Pay in USD via Paddle. They handle VAT/GST and act as the Merchant of Record.
-          </p>
-        </div>
-        <div className="hidden h-12 w-px bg-slate-200 sm:block" />
-        <div>
-          <h3 className="text-base font-semibold text-slate-900">India customers</h3>
-          <p className="mt-1 text-sm text-slate-600">
-            Pay in INR via Razorpay — UPI, cards, netbanking, and wallets supported.
-          </p>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600">{p.body}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -438,15 +353,15 @@ function FinalCta() {
             Stop hand-coding. Start mapping.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base text-brand-50">
-            Start with the free tier — no credit card required. Upgrade only when
-            your volume needs it.
+            Completely free. No account, no credit card, no API key — open the
+            app and start mapping.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
-              href="/sign-up"
+              href="/dashboard/search"
               className="rounded-md bg-white px-6 py-3 text-base font-semibold text-brand-700 transition hover:bg-brand-50"
             >
-              Create a free account
+              Open the app
             </Link>
             <Link
               href="/docs"
@@ -474,8 +389,7 @@ function Footer() {
         </div>
         <div className="flex items-center gap-5">
           <Link href="/docs" className="hover:text-slate-900">Docs</Link>
-          <Link href="#pricing" className="hover:text-slate-900">Pricing</Link>
-          <Link href="/sign-in" className="hover:text-slate-900">Sign in</Link>
+          <Link href="/dashboard/search" className="hover:text-slate-900">App</Link>
           <span>Built on Cloudflare</span>
         </div>
       </div>

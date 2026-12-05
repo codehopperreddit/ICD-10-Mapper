@@ -17,13 +17,29 @@
   },
   "observability": { "enabled": true },
   "vars": {
-    // Emails allowed to hit admin-only routes (POST /api/admin/ingest). Edit to taste.
-    "ADMIN_EMAILS": "sagnikchatterjee00@gmail.com",
     // R2 prefix the admin ingest scans for the newest *.csv mappings file.
     "INGEST_R2_PREFIX": "data/raw/"
   },
   // Runtime secrets are set via the Cloudflare dashboard or `wrangler secret put`:
-  //   CLERK_SECRET_KEY   PADDLE_WEBHOOK_SECRET   RAZORPAY_KEY_SECRET
+  //   ADMIN_TOKEN   bearer token for /api/admin/ingest (route is disabled if unset)
+  //
+  // The app is free and needs no login. The only limit is per-IP burst
+  // protection against abuse (see apps/web/src/lib/server/rate-limit.ts).
+  // `period` must be 10 or 60 seconds; namespace_id is any account-unique int.
+  "ratelimits": [
+    {
+      // /api/search and /api/public/search: 120 lookups per minute per IP.
+      "name": "SEARCH_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 120, "period": 60 }
+    },
+    {
+      // POST /api/bulk-map: 10 CSV uploads per minute per IP.
+      "name": "BULK_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

@@ -1,30 +1,37 @@
 import { getEnv } from "@/lib/server/env";
 import type { Env } from "@/lib/server/env";
-import { resolveAuth, isAdminEmail } from "@/lib/server/auth";
-import type { AuthContext } from "@/lib/server/auth";
 import { ingestLatest, findLatestCsv, DEFAULT_INGEST_PREFIX } from "@/lib/server/ingest";
 import { json, apiError } from "@/lib/server/respond";
 
-
-/** Only an admin Clerk session may touch ingestion. API keys are rejected. */
-async function requireAdmin(req: Request): Promise<Response | { env: Env; auth: AuthContext }> {
+/**
+ * Ingestion is the one non-public operation. It requires
+ * `Authorization: Bearer <ADMIN_TOKEN>`, where ADMIN_TOKEN is a Worker secret
+ * (`wrangler secret put ADMIN_TOKEN`). With no secret set, the route is disabled.
+ */
+function requireAdmin(req: Request): Response | Env {
   const env = getEnv();
-  const auth = await resolveAuth(req, env);
-  if (!auth) return apiError("unauthorized", "Sign in required.", 401);
-  if (auth.apiKeyId !== null) {
-    return apiError("forbidden", "Use an admin session, not an API key.", 403);
+  const expected = env.ADMIN_TOKEN;
+  if (!expected) return apiError("forbidden", "Admin access is not configured.", 403);
+
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  if (!token || !safeEqual(token, expected)) {
+    return apiError("unauthorized", "Valid admin token required.", 401);
   }
-  if (!isAdminEmail(env, auth.email)) {
-    return apiError("forbidden", "Admin access required.", 403);
-  }
-  return { env, auth };
+  return env;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let result = 0;
+  for (let i = 0; i < a.length; i++) result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return result === 0;
 }
 
 // GET /api/admin/ingest — what would be ingested next + recent run history.
 export async function GET(req: Request): Promise<Response> {
-  const gated = await requireAdmin(req);
-  if (gated instanceof Response) return gated;
-  const { env } = gated;
+  const env = requireAdmin(req);
+  if (env instanceof Response) return env;
 
   const prefix = env.INGEST_R2_PREFIX ?? DEFAULT_INGEST_PREFIX;
   const head = await findLatestCsv(env, prefix);
@@ -47,9 +54,8 @@ export async function GET(req: Request): Promise<Response> {
 
 // POST /api/admin/ingest?force=1 — run the R2 → D1 load now.
 export async function POST(req: Request): Promise<Response> {
-  const gated = await requireAdmin(req);
-  if (gated instanceof Response) return gated;
-  const { env } = gated;
+  const env = requireAdmin(req);
+  if (env instanceof Response) return env;
 
   const force = new URL(req.url).searchParams.get("force");
   try {
