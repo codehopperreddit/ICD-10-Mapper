@@ -35,6 +35,7 @@ function SiteHeader() {
           <Link href="#how" className="text-slate-600 hover:text-slate-900">How it works</Link>
           <Link href="#pricing" className="text-slate-600 hover:text-slate-900">Pricing</Link>
           <Link href="/docs" className="text-slate-600 hover:text-slate-900">API docs</Link>
+          <Link href="/about" className="text-slate-600 hover:text-slate-900">About</Link>
         </nav>
         <div className="flex items-center gap-2">
           <Link href="/sign-in" className="btn-secondary">Sign in</Link>
@@ -474,6 +475,7 @@ function Footer() {
         </div>
         <div className="flex items-center gap-5">
           <Link href="/docs" className="hover:text-slate-900">Docs</Link>
+          <Link href="/about" className="hover:text-slate-900">About</Link>
           <Link href="#pricing" className="hover:text-slate-900">Pricing</Link>
           <Link href="/sign-in" className="hover:text-slate-900">Sign in</Link>
           <span>Built on Cloudflare</span>
