@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 
+// Every dashboard page is per-user and reads Cloudflare bindings at request
+// time, so never prerender them at build time (Next 16 tries to by default).
+export const dynamic = "force-dynamic";
 
 const NAV = [
   { href: "/dashboard", label: "Overview", icon: HomeIcon },

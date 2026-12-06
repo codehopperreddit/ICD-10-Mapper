@@ -1,11 +1,9 @@
-import type { SearchResponse } from "@icd-mapper/shared";
-import { getEnv } from "@/lib/server/env";
-import { searchIcd } from "@/lib/server/search";
+import { background, getEnv } from "@/lib/server/env";
+import { searchIcdCached } from "@/lib/server/search";
 import { json, apiError } from "@/lib/server/respond";
 
 
 const PUBLIC_DAILY_LIMIT = 20;
-const SEARCH_CACHE_TTL = 60 * 60;
 
 /**
  * Unauthenticated demo search for the landing page. Rate-limited per IP.
@@ -25,6 +23,9 @@ export async function GET(req: Request): Promise<Response> {
     "unknown";
   const day = new Date().toISOString().slice(0, 10);
   const rlKey = `public_rl:${ip}:${day}`;
+  // Run the search alongside the rate-limit lookup instead of after it.
+  const searching = searchIcdCached(env.DB, q, limit);
+  searching.catch(() => undefined);
   const current = Number((await env.CACHE.get(rlKey)) ?? 0);
 
   if (current >= PUBLIC_DAILY_LIMIT) {
@@ -36,23 +37,12 @@ export async function GET(req: Request): Promise<Response> {
     );
   }
 
-  await env.CACHE.put(rlKey, String(current + 1), { expirationTtl: 60 * 60 * 26 });
+  background(env.CACHE.put(rlKey, String(current + 1), { expirationTtl: 60 * 60 * 26 }));
   const headers = {
     "X-RateLimit-Limit": String(PUBLIC_DAILY_LIMIT),
     "X-RateLimit-Remaining": String(Math.max(0, PUBLIC_DAILY_LIMIT - current - 1)),
   };
 
-  const cacheKey = `search:${limit}:${q.toLowerCase()}`;
-  const cached = await env.CACHE.get(cacheKey, "json");
-  if (cached) {
-    return json(
-      { query: q, matches: cached as SearchResponse["matches"], cached: true },
-      200,
-      headers
-    );
-  }
-
-  const matches = await searchIcd(env.DB, q, limit);
-  await env.CACHE.put(cacheKey, JSON.stringify(matches), { expirationTtl: SEARCH_CACHE_TTL });
-  return json({ query: q, matches, cached: false }, 200, headers);
+  const { matches, cached } = await searching;
+  return json({ query: q, matches, cached }, 200, headers);
 }

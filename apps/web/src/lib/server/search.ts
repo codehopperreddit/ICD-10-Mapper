@@ -1,37 +1,292 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { IcdMatch } from "@icd-mapper/shared";
+import {
+  CAPS_ONLY,
+  GENERIC_WORDS,
+  LAY_TERMS,
+  MAX_PHRASE_WORDS,
+  ROMAN,
+  SPELLING,
+  SPELLING_RULES,
+  STOPWORDS,
+  SYNONYMS,
+} from "./search-synonyms";
+
+/* -------------------------------------------------------------------------- */
+/* Query parsing                                                              */
+/* -------------------------------------------------------------------------- */
+
+interface Word {
+  /** Normalized lower-case word (spelling fixed). */
+  w: string;
+  /** True when the user typed it in capitals, e.g. "ALL", "AS". */
+  caps: boolean;
+}
+
+/** One concept in the query: the user's words plus any known alternatives. */
+interface Group {
+  /** Each alternative is a list of words that must all match. */
+  alts: string[][];
+}
+
+export interface ParsedQuery {
+  /** Every concept must match (precise). */
+  strict: string;
+  /** Like strict, minus generic words such as "disease" (null if none were dropped). */
+  relaxed: string | null;
+  /** Any concept may match (fallback when strict finds nothing). */
+  loose: string;
+}
+
+function fixSpelling(word: string): string {
+  const direct = SPELLING[word];
+  if (direct) return direct;
+  for (const [re, rep] of SPELLING_RULES) {
+    if (re.test(word)) return word.replace(re, rep);
+  }
+  return word;
+}
+
+function splitWords(raw: string): Word[] {
+  const cleaned = raw
+    .replace(/['’`]s\b/gi, "") // possessives: "Crohn's" -> "Crohn"
+    .replace(/['’`]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  if (!cleaned) return [];
+  return cleaned.split(" ").map((orig) => ({
+    w: fixSpelling(orig.toLowerCase()),
+    caps: orig.length > 1 && orig === orig.toUpperCase() && /\p{L}/u.test(orig),
+  }));
+}
+
+function contentWords(phrase: string): string[] {
+  return phrase.split(" ").filter((w) => w && !STOPWORDS.has(w));
+}
+
+/** Quote one word as an FTS5 term. Prefix-match only words long enough to be meaningful. */
+function ftsTerm(word: string): string {
+  const safe = word.replace(/"/g, "");
+  return safe.length >= 3 && !/^\d+$/.test(safe) ? `"${safe}"*` : `"${safe}"`;
+}
+
+function altExpr(words: string[]): string {
+  const terms = words.map(ftsTerm);
+  return terms.length === 1 ? terms[0]! : `(${terms.join(" AND ")})`;
+}
+
+function groupExpr(g: Group): string {
+  const parts = [...new Set(g.alts.map(altExpr))];
+  return parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`;
+}
 
 /**
- * Sanitize free-text into a safe FTS5 MATCH expression.
+ * Turn free text into FTS5 MATCH expressions, expanding abbreviations
+ * (LGMD -> limb girdle muscular dystrophy), lay terms (heart attack ->
+ * myocardial infarction), British spellings and common typos.
  */
+export function parseQuery(raw: string): ParsedQuery | null {
+  const words = splitWords(raw);
+  if (words.length === 0) return null;
+
+  const groups: Group[] = [];
+  let i = 0;
+  while (i < words.length) {
+    let matched = false;
+    for (let n = Math.min(MAX_PHRASE_WORDS, words.length - i); n >= 1; n--) {
+      const slice = words.slice(i, i + n);
+      const key = slice.map((x) => x.w).join(" ");
+      const lay = LAY_TERMS[key];
+      const expansions = lay ?? SYNONYMS[key];
+      if (!expansions) continue;
+      if (n === 1 && CAPS_ONLY.has(key) && !slice[0]!.caps) continue;
+      const alts = [key, ...expansions].map(contentWords).filter((a) => a.length > 0);
+      // Lay phrases are replaced outright; a 2-letter abbreviation on its own
+      // ("ms", "ra") matches noise as a literal word, so rely on its expansions.
+      const filtered = lay || (n === 1 && key.length <= 2) ? alts.slice(1) : alts;
+      groups.push({ alts: filtered.length ? filtered : alts });
+      i += n;
+      matched = true;
+      break;
+    }
+    if (matched) continue;
+    const { w } = words[i]!;
+    i += 1;
+    if (STOPWORDS.has(w)) continue;
+    // Single letters carry no signal unless they are a number ("type 2").
+    if (w.length < 2 && !/^\d$/.test(w)) continue;
+    const roman = ROMAN[w];
+    groups.push({ alts: roman ? [[w], [roman]] : [[w]] });
+  }
+
+  if (groups.length === 0) return null;
+  const exprs = groups.map(groupExpr);
+  const isGeneric = (g: Group) =>
+    g.alts.length === 1 && g.alts[0]!.length === 1 && GENERIC_WORDS.has(g.alts[0]![0]!);
+  const kept = groups.filter((g) => !isGeneric(g));
+  const relaxed =
+    kept.length > 0 && kept.length < groups.length ? kept.map(groupExpr).join(" AND ") : null;
+  return { strict: exprs.join(" AND "), relaxed, loose: exprs.join(" OR ") };
+}
+
+/** Back-compat helper: the precise MATCH expression for a query. */
 export function buildFtsQuery(raw: string): string | null {
-  const cleaned = raw
-    .toLowerCase()
-    .replace(/["*():\-+^]/g, " ")
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!cleaned) return null;
-
-  const tokens = cleaned.split(" ").filter((t) => t.length >= 2);
-  if (tokens.length === 0) return null;
-
-  return tokens.map((t) => `"${t}"*`).join(" OR ");
+  return parseQuery(raw)?.strict ?? null;
 }
 
-function rankToConfidence(rank: number, bestRank: number): number {
-  if (bestRank === 0) return 1;
-  const ratio = bestRank / rank;
-  return Math.max(0, Math.min(1, ratio));
+/* -------------------------------------------------------------------------- */
+/* ICD code lookup ("E11.9", "e119", "G71.03")                                 */
+/* -------------------------------------------------------------------------- */
+
+const CODE_RE = /^[A-Z]\d[0-9A-Z](?:\.?[0-9A-Z]{1,4})?$/;
+
+/** Returns the dotted code prefix if the whole query looks like an ICD-10 code. */
+export function parseCodeQuery(raw: string): string | null {
+  const s = raw.trim().toUpperCase().replace(/\s+/g, "");
+  if (!CODE_RE.test(s)) return null;
+  const bare = s.replace(".", "");
+  return bare.length > 3 ? `${bare.slice(0, 3)}.${bare.slice(3)}` : bare;
 }
 
-interface FtsRow {
+/* -------------------------------------------------------------------------- */
+/* In-isolate result cache                                                    */
+/* -------------------------------------------------------------------------- */
+
+const MEMO_MAX = 500;
+const MEMO_TTL_MS = 60 * 60 * 1000;
+const memo = new Map<string, { at: number; value: IcdMatch[] }>();
+
+function memoGet(key: string): IcdMatch[] | undefined {
+  const hit = memo.get(key);
+  if (!hit) return undefined;
+  if (Date.now() - hit.at > MEMO_TTL_MS) {
+    memo.delete(key);
+    return undefined;
+  }
+  // Refresh LRU position.
+  memo.delete(key);
+  memo.set(key, hit);
+  return hit.value;
+}
+
+function memoSet(key: string, value: IcdMatch[]): void {
+  memo.set(key, { at: Date.now(), value });
+  if (memo.size > MEMO_MAX) memo.delete(memo.keys().next().value as string);
+}
+
+/**
+ * Canonical cache key for a query: two queries that search for the same
+ * thing ("Heart attack", "heart  attack") share one key.
+ */
+export function searchCacheKey(query: string, limit: number): string {
+  const code = parseCodeQuery(query);
+  const parsed = parseQuery(query);
+  return `${limit}:${code ?? ""}|${parsed?.strict ?? ""}`;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Search                                                                     */
+/* -------------------------------------------------------------------------- */
+
+interface CodeRow {
   id: number;
   code: string;
   description: string;
   category: string | null;
   chapter: string | null;
+}
+
+interface FtsRow extends CodeRow {
   rank: number;
+}
+
+async function runFts(db: D1Database, match: string, limit: number): Promise<FtsRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT c.id, c.code, c.description, c.category, c.chapter, bm25(icd10_fts) AS rank
+       FROM icd10_fts
+       JOIN icd10_codes c ON c.id = icd10_fts.rowid
+       WHERE icd10_fts MATCH ?1
+       ORDER BY rank, length(c.description)
+       LIMIT ?2`
+    )
+    .bind(match, limit)
+    .all<FtsRow>();
+  return results ?? [];
+}
+
+function toMatches(rows: FtsRow[], scale: number): IcdMatch[] {
+  if (rows.length === 0) return [];
+  const best = Math.min(...rows.map((r) => Math.abs(r.rank)));
+  return rows.map((r) => {
+    const rank = Math.abs(r.rank);
+    const ratio = best === 0 || rank === 0 ? 1 : Math.min(1, best / rank);
+    return {
+      id: r.id,
+      code: r.code,
+      description: r.description,
+      category: r.category,
+      chapter: r.chapter,
+      confidence: Number((ratio * scale).toFixed(4)),
+    };
+  });
+}
+
+async function searchByCode(db: D1Database, prefix: string, limit: number): Promise<IcdMatch[]> {
+  // Range scan on the UNIQUE(code) index: every code starting with `prefix`.
+  const { results } = await db
+    .prepare(
+      `SELECT id, code, description, category, chapter
+       FROM icd10_codes
+       WHERE code >= ?1 AND code < ?2
+       ORDER BY length(code), code
+       LIMIT ?3`
+    )
+    .bind(prefix, `${prefix}~`, limit)
+    .all<CodeRow>();
+  return (results ?? []).map((r) => ({
+    ...r,
+    confidence: r.code === prefix ? 1 : 0.9,
+  }));
+}
+
+async function searchUncached(db: D1Database, query: string, limit: number): Promise<IcdMatch[]> {
+  const code = parseCodeQuery(query);
+  if (code) {
+    const byCode = await searchByCode(db, code, limit);
+    if (byCode.length > 0) return byCode;
+  }
+
+  const parsed = parseQuery(query);
+  if (!parsed) return [];
+
+  const strict = await runFts(db, parsed.strict, limit);
+  if (strict.length > 0 || parsed.loose === parsed.strict) {
+    return toMatches(strict, 1);
+  }
+  if (parsed.relaxed) {
+    const relaxed = await runFts(db, parsed.relaxed, limit);
+    if (relaxed.length > 0) return toMatches(relaxed, 0.8);
+  }
+  // Nothing matched every word: fall back to "any word", flagged with lower confidence.
+  return toMatches(await runFts(db, parsed.loose, limit), 0.5);
+}
+
+/**
+ * Search with an in-isolate cache in front of D1. Returns whether the
+ * result came from the cache so the API can report it.
+ */
+export async function searchIcdCached(
+  db: D1Database,
+  query: string,
+  limit = 5
+): Promise<{ matches: IcdMatch[]; cached: boolean }> {
+  const key = searchCacheKey(query, limit);
+  const hit = memoGet(key);
+  if (hit) return { matches: hit, cached: true };
+  const matches = await searchUncached(db, query, limit);
+  memoSet(key, matches);
+  return { matches, cached: false };
 }
 
 export async function searchIcd(
@@ -39,32 +294,5 @@ export async function searchIcd(
   query: string,
   limit = 5
 ): Promise<IcdMatch[]> {
-  const ftsQuery = buildFtsQuery(query);
-  if (!ftsQuery) return [];
-
-  const stmt = db
-    .prepare(
-      `SELECT c.id, c.code, c.description, c.category, c.chapter, bm25(icd10_fts) AS rank
-       FROM icd10_fts
-       JOIN icd10_codes c ON c.id = icd10_fts.rowid
-       WHERE icd10_fts MATCH ?1
-       ORDER BY rank
-       LIMIT ?2`
-    )
-    .bind(ftsQuery, limit);
-
-  const { results } = await stmt.all<FtsRow>();
-  if (!results || results.length === 0) return [];
-
-  const ranks = results.map((r) => Math.abs(r.rank));
-  const bestRank = Math.min(...ranks);
-
-  return results.map((r) => ({
-    id: r.id,
-    code: r.code,
-    description: r.description,
-    category: r.category,
-    chapter: r.chapter,
-    confidence: Number(rankToConfidence(Math.abs(r.rank), bestRank).toFixed(4)),
-  }));
+  return (await searchIcdCached(db, query, limit)).matches;
 }

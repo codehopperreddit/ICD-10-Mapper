@@ -10,8 +10,6 @@ const nextConfig = {
   // The web app must transpile our shared workspace package.
   transpilePackages: ["@icd-mapper/shared"],
   images: { unoptimized: true },
-  // ESLint 9 / eslint-config-next peer mismatch shouldn't block deploys.
-  eslint: { ignoreDuringBuilds: true },
 };
 
 export default nextConfig;
