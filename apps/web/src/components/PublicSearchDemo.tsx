@@ -18,7 +18,6 @@ export function PublicSearchDemo() {
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<IcdMatch[] | null>(null);
   const [lastQuery, setLastQuery] = useState<string>("");
-  const [remaining, setRemaining] = useState<number | null>(null);
 
   async function runSearch(query: string) {
     const text = query.trim();
@@ -31,8 +30,6 @@ export function PublicSearchDemo() {
         `/api/public/search?q=${encodeURIComponent(text)}&limit=5`,
         { cache: "no-store" }
       );
-      const rem = res.headers.get("X-RateLimit-Remaining");
-      if (rem !== null) setRemaining(Number(rem));
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { message?: string };
         throw new Error(body.message ?? `Request failed (${res.status})`);
@@ -101,11 +98,6 @@ export function PublicSearchDemo() {
             <span className="font-medium text-slate-600">
               {loading ? "Searching…" : lastQuery ? `Results for "${lastQuery}"` : "Results"}
             </span>
-            {remaining !== null && (
-              <span className="text-slate-500">
-                {remaining} free {remaining === 1 ? "lookup" : "lookups"} left today
-              </span>
-            )}
           </div>
 
           {loading && (

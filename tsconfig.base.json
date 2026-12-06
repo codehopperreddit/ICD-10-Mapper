@@ -15,10 +15,9 @@
     "verbatimModuleSyntax": false,
     "declaration": true,
     "sourceMap": true,
-    "baseUrl": ".",
     "paths": {
-      "@icd-mapper/shared": ["packages/shared/src/index.ts"],
-      "@icd-mapper/shared/*": ["packages/shared/src/*"]
+      "@icd-mapper/shared": ["./packages/shared/src/index.ts"],
+      "@icd-mapper/shared/*": ["./packages/shared/src/*"]
     }
   }
 }

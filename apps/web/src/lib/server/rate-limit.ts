@@ -1,47 +1,50 @@
-import { TIERS } from "@icd-mapper/shared";
-import type { AuthContext } from "./auth";
-import type { Env } from "./env";
-import { background } from "./env";
-
-export interface RateLimitResult {
-  ok: boolean;
-  limit: number;
-  remaining: number;
-  reset: number;
-}
+import type { Env, RateLimiter } from "./env";
+import { apiError } from "./respond";
 
 /**
- * KV-backed daily rate limiter. Key: `rl:<userId>:<YYYY-MM-DD>`.
- * Increments on success; returns ok=false once the tier's daily limit is hit.
+ * Per-IP burst protection. The service is free and needs no login, so the only
+ * limit is against abusive request rates — normal use never hits it.
+ *
+ * Backed by Cloudflare's Workers Rate Limiting bindings (see `ratelimits` in
+ * wrangler.jsonc for the actual numbers). Counters live in-memory at the edge,
+ * so this adds no KV/D1 writes per request. When a binding is missing (e.g. a
+ * local dev setup without it) the check fails open.
  */
-export async function checkRateLimit(env: Env, auth: AuthContext): Promise<RateLimitResult> {
-  const limit = TIERS[auth.tier].dailyLimit;
-  const day = new Date().toISOString().slice(0, 10);
-  const key = `rl:${auth.userId}:${day}`;
-  const current = Number((await env.CACHE.get(key)) ?? 0);
-  const reset = endOfDayUtcSeconds();
+export type LimitScope = "search" | "bulk";
 
-  if (current >= limit) {
-    return { ok: false, limit, remaining: 0, reset };
-  }
+/** Must match the `simple.period` values configured in wrangler.jsonc. */
+const PERIOD_SECONDS = 60;
 
-  const next = current + 1;
-  // Don't make the caller wait on the KV write; a failed write (e.g. the
-  // free plan's daily KV write cap) must not fail the request either.
-  background(env.CACHE.put(key, String(next), { expirationTtl: 60 * 60 * 26 }));
-  return { ok: true, limit, remaining: Math.max(0, limit - next), reset };
+export function clientIp(req: Request): string {
+  return (
+    req.headers.get("cf-connecting-ip") ??
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown"
+  );
 }
 
-function endOfDayUtcSeconds(): number {
-  const now = new Date();
-  const eod = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate() + 1,
-    0,
-    0,
-    0,
-    0
+/** Returns a 429 response when the caller is over the limit, otherwise null. */
+export async function enforceRateLimit(
+  env: Env,
+  req: Request,
+  scope: LimitScope
+): Promise<Response | null> {
+  const limiter: RateLimiter | undefined =
+    scope === "search" ? env.SEARCH_RATE_LIMITER : env.BULK_RATE_LIMITER;
+  if (!limiter) return null;
+
+  try {
+    const { success } = await limiter.limit({ key: `${scope}:${clientIp(req)}` });
+    if (success) return null;
+  } catch {
+    // Never block real traffic because the limiter itself failed.
+    return null;
+  }
+
+  return apiError(
+    "rate_limited",
+    "Too many requests. Please slow down and try again in a minute.",
+    429,
+    { "Retry-After": String(PERIOD_SECONDS) }
   );
-  return Math.floor(eod / 1000);
 }

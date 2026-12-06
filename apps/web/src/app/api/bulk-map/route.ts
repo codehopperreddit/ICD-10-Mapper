@@ -1,11 +1,8 @@
 import { nanoid } from "nanoid";
-import { TIERS } from "@icd-mapper/shared";
 import type { BulkJob, CreateBulkJobResponse } from "@icd-mapper/shared";
 import { getEnv, getExecutionCtx } from "@/lib/server/env";
 import type { Env } from "@/lib/server/env";
-import { resolveAuth } from "@/lib/server/auth";
-import { checkRateLimit } from "@/lib/server/rate-limit";
-import { logUsage } from "@/lib/server/usage-log";
+import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { parseCsv, toCsv } from "@/lib/server/csv";
 import { searchIcd } from "@/lib/server/search";
 import { inputKey, outputKey } from "@/lib/server/r2";
@@ -13,18 +10,12 @@ import { json, apiError } from "@/lib/server/respond";
 
 
 const DIAGNOSIS_COLUMN = "diagnosis_text";
+const MAX_BULK_ROWS = 10_000;
 
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
-  const auth = await resolveAuth(req, env);
-  if (!auth) return apiError("unauthorized", "Sign in required.", 401);
-
-  const tierConfig = TIERS[auth.tier];
-  const rl = await checkRateLimit(env, auth);
-  if (!rl.ok) {
-    logUsage(env, auth, "/api/bulk-map", 429);
-    return apiError("rate_limited", `Daily quota of ${rl.limit} exceeded.`, 429);
-  }
+  const limited = await enforceRateLimit(env, req, "bulk");
+  if (limited) return limited;
 
   const form = await req.formData().catch(() => null);
   if (!form) return apiError("bad_request", "Expected multipart/form-data", 400);
@@ -43,35 +34,35 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
   if (rows.length === 0) return apiError("bad_request", "CSV has no data rows", 400);
-  if (rows.length > tierConfig.maxBulkRows) {
+  if (rows.length > MAX_BULK_ROWS) {
     return apiError(
-      "tier_limit",
-      `Tier '${auth.tier}' allows max ${tierConfig.maxBulkRows} rows per upload.`,
-      403
+      "too_many_rows",
+      `Max ${MAX_BULK_ROWS.toLocaleString("en-US")} rows per upload. Split the file and upload it in parts.`,
+      413
     );
   }
 
+  // The job ID is unguessable (nanoid, ~95 bits) and acts as the access token
+  // for the status and download endpoints.
   const jobId = nanoid(16);
-  const inKey = inputKey(auth.userId, jobId);
+  const inKey = inputKey(jobId);
 
   await env.STORAGE.put(inKey, text, {
     httpMetadata: { contentType: "text/csv" },
-    customMetadata: { userId: auth.userId, originalName: file.name },
+    customMetadata: { originalName: file.name },
   });
 
   await env.DB.prepare(
-    `INSERT INTO bulk_jobs (id, user_id, r2_input_key, status, row_count)
-     VALUES (?1, ?2, ?3, 'queued', ?4)`
+    `INSERT INTO bulk_jobs (id, r2_input_key, status, row_count)
+     VALUES (?1, ?2, 'queued', ?3)`
   )
-    .bind(jobId, auth.userId, inKey, rows.length)
+    .bind(jobId, inKey, rows.length)
     .run();
 
-  getExecutionCtx().waitUntil(processBulkJob(env, auth.userId, jobId));
-  logUsage(env, auth, "/api/bulk-map", 202);
+  getExecutionCtx().waitUntil(processBulkJob(env, jobId));
 
   const job: BulkJob = {
     id: jobId,
-    user_id: auth.userId,
     r2_input_key: inKey,
     r2_output_key: null,
     status: "queued",
@@ -86,13 +77,13 @@ export async function POST(req: Request): Promise<Response> {
   );
 }
 
-async function processBulkJob(env: Env, userId: string, jobId: string): Promise<void> {
+async function processBulkJob(env: Env, jobId: string): Promise<void> {
   await env.DB.prepare("UPDATE bulk_jobs SET status = 'processing' WHERE id = ?1")
     .bind(jobId)
     .run();
 
   try {
-    const inKey = inputKey(userId, jobId);
+    const inKey = inputKey(jobId);
     const obj = await env.STORAGE.get(inKey);
     if (!obj) throw new Error(`Input not found: ${inKey}`);
     const text = await obj.text();
@@ -122,7 +113,7 @@ async function processBulkJob(env: Env, userId: string, jobId: string): Promise<
       "confidence",
     ]);
     const outCsv = toCsv(outHeaders, outRows);
-    const outKey = outputKey(userId, jobId);
+    const outKey = outputKey(jobId);
     await env.STORAGE.put(outKey, outCsv, { httpMetadata: { contentType: "text/csv" } });
 
     await env.DB.prepare(

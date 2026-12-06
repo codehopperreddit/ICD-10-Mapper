@@ -1,51 +1,34 @@
 import { getEnv } from "@/lib/server/env";
-import { resolveAuth } from "@/lib/server/auth";
-import { checkRateLimit } from "@/lib/server/rate-limit";
-import { logUsage } from "@/lib/server/usage-log";
+import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { searchIcdCached } from "@/lib/server/search";
 import { json, apiError } from "@/lib/server/respond";
 
-
+/**
+ * Free, no-auth search. Only burst-limited per IP.
+ *
+ * Results are cached in memory per Worker isolate (see searchIcdCached), not
+ * in KV: a KV cache costs a read on every request and a write on every miss,
+ * and the free plan allows only 1,000 KV writes a day. D1 answers these FTS
+ * queries in about a millisecond, so KV added latency rather than saving it.
+ */
 export async function GET(req: Request): Promise<Response> {
   const env = getEnv();
-  const auth = await resolveAuth(req, env);
-  if (!auth) return apiError("unauthorized", "Sign in to use search.", 401);
 
   const url = new URL(req.url);
   const q = (url.searchParams.get("q") ?? "").trim();
-  const limit = Math.min(20, Math.max(1, Number(url.searchParams.get("limit") ?? "5")));
+  const limit = Math.min(20, Math.max(1, Number(url.searchParams.get("limit") ?? "5") || 5));
   const valid = q.length > 0 && q.length <= 200;
 
-  // Run the search alongside the rate-limit lookup instead of after it.
+  // Start the search while the rate limiter decides, instead of after it.
   const searching = valid ? searchIcdCached(env.DB, q, limit) : null;
-  searching?.catch(() => undefined); // avoid an unhandled rejection if we bail out early
+  searching?.catch(() => undefined); // no unhandled rejection if we return early
 
-  const rl = await checkRateLimit(env, auth);
-  const rlHeaders = {
-    "X-RateLimit-Limit": String(rl.limit),
-    "X-RateLimit-Remaining": String(rl.remaining),
-    "X-RateLimit-Reset": String(rl.reset),
-  };
-  if (!rl.ok) {
-    logUsage(env, auth, "/api/search", 429);
-    return apiError(
-      "rate_limited",
-      `Daily quota of ${rl.limit} requests exceeded for tier '${auth.tier}'.`,
-      429,
-      rlHeaders
-    );
-  }
+  const limited = await enforceRateLimit(env, req, "search");
+  if (limited) return limited;
 
-  if (!q) {
-    logUsage(env, auth, "/api/search", 400);
-    return apiError("bad_request", "Query 'q' is required.", 400, rlHeaders);
-  }
-  if (q.length > 200) {
-    logUsage(env, auth, "/api/search", 400);
-    return apiError("bad_request", "Query too long (max 200 chars).", 400, rlHeaders);
-  }
+  if (!q) return apiError("bad_request", "Query 'q' is required.", 400);
+  if (q.length > 200) return apiError("bad_request", "Query too long (max 200 chars).", 400);
 
   const { matches, cached } = await searching!;
-  logUsage(env, auth, "/api/search", 200);
-  return json({ query: q, matches, cached }, 200, rlHeaders);
+  return json({ query: q, matches, cached });
 }
