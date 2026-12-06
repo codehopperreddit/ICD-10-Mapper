@@ -4,34 +4,34 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
-    "build": "opennextjs-cloudflare build --config ../../wrangler.jsonc",
-    "build:next": "next build",
+    "build": "next build",
+    "build:worker": "opennextjs-cloudflare build --config ../../wrangler.jsonc",
     "start": "next start",
     "preview": "opennextjs-cloudflare preview --config ../../wrangler.jsonc",
     "deploy": "opennextjs-cloudflare deploy --config ../../wrangler.jsonc",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/nextjs": "^6.20.0",
+    "@clerk/nextjs": "^6.39.4",
     "@icd-mapper/shared": "workspace:*",
-    "@opennextjs/cloudflare": "^1.19.11",
+    "@opennextjs/cloudflare": "^1.20.20",
     "nanoid": "^5.0.7",
-    "next": "15.5.18",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "next": "16.5.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20250115.0",
+    "@cloudflare/workers-types": "^5.20261203.1",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.16.0",
-    "eslint-config-next": "15.5.18",
+    "eslint-config-next": "16.5.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.5.4",
-    "wrangler": "^4.86.0"
+    "wrangler": "^4.171.0"
   }
 }
