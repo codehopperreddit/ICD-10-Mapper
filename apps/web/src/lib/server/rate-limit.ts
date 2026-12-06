@@ -1,6 +1,7 @@
 import { TIERS } from "@icd-mapper/shared";
 import type { AuthContext } from "./auth";
 import type { Env } from "./env";
+import { background } from "./env";
 
 export interface RateLimitResult {
   ok: boolean;
@@ -25,7 +26,9 @@ export async function checkRateLimit(env: Env, auth: AuthContext): Promise<RateL
   }
 
   const next = current + 1;
-  await env.CACHE.put(key, String(next), { expirationTtl: 60 * 60 * 26 });
+  // Don't make the caller wait on the KV write; a failed write (e.g. the
+  // free plan's daily KV write cap) must not fail the request either.
+  background(env.CACHE.put(key, String(next), { expirationTtl: 60 * 60 * 26 }));
   return { ok: true, limit, remaining: Math.max(0, limit - next), reset };
 }
 

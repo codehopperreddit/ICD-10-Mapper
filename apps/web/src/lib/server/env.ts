@@ -39,3 +39,19 @@ export function getExecutionCtx(): ExecutionContext {
   return getCloudflareContext().ctx as unknown as ExecutionContext;
 }
 
+
+/**
+ * Run a promise after the response is sent (ctx.waitUntil), swallowing
+ * errors. Use for writes the response does not depend on.
+ */
+export function background(p: Promise<unknown>): void {
+  const safe = p.then(
+    () => undefined,
+    () => undefined
+  );
+  try {
+    getExecutionCtx().waitUntil(safe);
+  } catch {
+    void safe;
+  }
+}
