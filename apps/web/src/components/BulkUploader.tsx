@@ -68,7 +68,14 @@ export function BulkUploader() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
+      <div className="card flex flex-col items-center gap-4 border-2 !border-dashed !border-brand-500/40 py-10 text-center">
+        <span className="keycap keycap-sun h-14 w-14 !min-w-0 !p-0" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
+        </span>
+        <div>
+          <p className="text-lg font-bold text-ink-900">Map a whole CSV at once</p>
+          <p className="mt-1 text-sm text-ink-600">Up to 10,000 rows. You&apos;ll get the same file back with codes added.</p>
+        </div>
         <input
           ref={inputRef}
           type="file"
@@ -91,7 +98,7 @@ export function BulkUploader() {
               : "Choose CSV"}
         </button>
         {job && (
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="text-sm text-ink-600">
             Job <span className="font-mono">{job.id}</span> · status{" "}
             <span className="font-medium">{job.status}</span>
           </p>
@@ -99,12 +106,12 @@ export function BulkUploader() {
       </div>
 
       {error && (
-        <div className="card border border-red-200 bg-red-50 text-red-700">{error}</div>
+        <div className="card !bg-red-50/80 text-red-700">{error}</div>
       )}
 
       {status === "done" && downloadUrl && (
-        <div className="card border border-emerald-200 bg-emerald-50">
-          <p className="text-emerald-700">Done! Your mapped CSV is ready.</p>
+        <div className="card !bg-emerald-50/70">
+          <p className="font-semibold text-emerald-800">Done! Your mapped CSV is ready.</p>
           <a
             href={downloadUrl}
             className="btn-primary mt-3"

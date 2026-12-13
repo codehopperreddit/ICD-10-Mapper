@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { PublicSearchDemo } from "@/components/PublicSearchDemo";
+import { GlassNav, LogoMark } from "@/components/Logo";
 
 
 export default function LandingPage() {
   return (
-    <main className="min-h-screen overflow-x-hidden bg-slate-50">
-      <SiteHeader />
+    <main className="min-h-screen overflow-x-hidden text-ink-900">
+      <GlassNav />
       <Hero />
       <SocialProof />
       <Features />
@@ -18,50 +19,23 @@ export default function LandingPage() {
   );
 }
 
-function SiteHeader() {
-  return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-        <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
-          <LogoMark />
-          <span>
-            ICD<span className="text-brand-600">·</span>Mapper
-          </span>
-        </Link>
-        <nav className="hidden items-center gap-6 text-sm sm:flex">
-          <Link href="#features" className="text-slate-600 hover:text-slate-900">Features</Link>
-          <Link href="#how" className="text-slate-600 hover:text-slate-900">How it works</Link>
-          <Link href="#free" className="text-slate-600 hover:text-slate-900">Free to use</Link>
-          <Link href="/docs" className="text-slate-600 hover:text-slate-900">API docs</Link>
-          <Link href="/about" className="text-slate-600 hover:text-slate-900">About</Link>
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link href="/dashboard/bulk" className="btn-secondary">Bulk CSV</Link>
-          <Link href="/dashboard/search" className="btn-primary">Open the app</Link>
-        </div>
-      </div>
-    </header>
-  );
-}
-
 function Hero() {
   return (
     <section className="relative isolate">
-      <BackgroundGradient />
       <div className="mx-auto max-w-6xl px-6 pb-12 pt-16 sm:pt-24">
         <div className="text-center">
-          <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+          <div className="glass mx-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink-700">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,.18)]" />
             ICD-10-CM 2024 · 70,000+ codes · sub-100ms responses
           </div>
-          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-6xl">
+          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold leading-[1.04] tracking-[-0.035em] text-ink-900 sm:text-6xl">
             Map any diagnosis to the right
-            <span className="bg-gradient-to-br from-brand-600 to-brand-900 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-br from-brand-500 to-brand-900 bg-clip-text text-transparent">
               {" "}ICD-10 code{" "}
             </span>
             in milliseconds.
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-600">
+          <p className="mx-auto mt-6 max-w-2xl text-lg text-ink-600">
             Drop in free-text diagnoses or upload a CSV. Get ranked ICD-10-CM codes back, every time —
             backed by SQLite FTS5 fuzzy search at the edge.
           </p>
@@ -71,7 +45,7 @@ function Hero() {
           <PublicSearchDemo />
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-center gap-3 text-sm text-slate-500 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-center gap-3 text-sm font-medium text-ink-600 sm:flex-row">
           <span className="inline-flex items-center gap-2">
             <CheckIcon /> 100% free
           </span>
@@ -91,8 +65,8 @@ function Hero() {
 
 function SocialProof() {
   return (
-    <section className="border-y border-slate-200 bg-white">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-6 py-10 text-center sm:grid-cols-4">
+    <section className="px-6">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 text-center sm:grid-cols-4">
         <Stat value="70k+" label="ICD-10-CM codes indexed" />
         <Stat value="<100ms" label="Average search latency" />
         <Stat value="99.9%" label="Edge uptime (Cloudflare)" />
@@ -104,12 +78,14 @@ function SocialProof() {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div>
-      <p className="text-3xl font-bold tracking-tight text-slate-900">{value}</p>
-      <p className="mt-1 text-xs uppercase tracking-wider text-slate-500">{label}</p>
+    <div className="glass rounded-3xl px-4 py-6">
+      <p className="text-3xl font-extrabold tracking-tight text-ink-900">{value}</p>
+      <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-ink-500">{label}</p>
     </div>
   );
 }
+
+const KEYCAP_TONES = ["keycap-sky", "keycap-mint", "keycap-lilac", "keycap-sun", "keycap-peach", "keycap-sky"];
 
 const FEATURES = [
   {
@@ -148,26 +124,26 @@ function Features() {
   return (
     <section id="features" className="mx-auto max-w-6xl px-6 py-24">
       <div className="text-center">
-        <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Features</p>
-        <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+        <p className="eyebrow">Features</p>
+        <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">
           Built for billing &amp; coding teams
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-base text-slate-600">
+        <p className="mx-auto mt-4 max-w-2xl text-base text-ink-600">
           Everything you need to turn free-text clinical descriptions into clean,
           billable ICD-10 codes — free, without a legacy enterprise suite.
         </p>
       </div>
       <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f) => (
+        {FEATURES.map((f, i) => (
           <div
             key={f.title}
-            className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md"
+            className="group glass pressable rounded-3xl p-6"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100 transition group-hover:bg-brand-100">
+            <div className={`keycap ${KEYCAP_TONES[i % KEYCAP_TONES.length]} h-11 w-11 !min-w-0 !p-0 text-ink-900`} aria-hidden="true">
               <f.Icon />
             </div>
-            <h3 className="mt-4 text-lg font-semibold text-slate-900">{f.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.body}</p>
+            <h3 className="mt-4 text-lg font-bold text-ink-900">{f.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-600">{f.body}</p>
           </div>
         ))}
       </div>
@@ -195,11 +171,11 @@ const STEPS = [
 
 function HowItWorks() {
   return (
-    <section id="how" className="border-y border-slate-200 bg-white">
+    <section id="how">
       <div className="mx-auto max-w-6xl px-6 py-24">
         <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">How it works</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <p className="eyebrow">How it works</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">
             Three steps from text to ICD-10
           </h2>
         </div>
@@ -207,11 +183,11 @@ function HowItWorks() {
           {STEPS.map((s) => (
             <div
               key={s.n}
-              className="relative rounded-2xl border border-slate-200 bg-slate-50 p-6"
+              className="glass relative rounded-3xl p-6"
             >
-              <span className="font-mono text-sm font-semibold text-brand-600">{s.n}</span>
-              <h3 className="mt-2 text-lg font-semibold text-slate-900">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.body}</p>
+              <span className="keycap keycap-sky !min-w-0 px-2.5 py-1 text-sm">{s.n}</span>
+              <h3 className="mt-4 text-lg font-bold text-ink-900">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-600">{s.body}</p>
             </div>
           ))}
         </div>
@@ -246,11 +222,11 @@ function CodeExample() {
     <section className="mx-auto max-w-6xl px-6 py-24">
       <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">For developers</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <p className="eyebrow">For developers</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">
             No API key. Predictable JSON.
           </h2>
-          <p className="mt-4 text-base text-slate-600">
+          <p className="mt-4 text-base text-ink-600">
             Send a free-text query, get back ranked ICD-10-CM codes with confidence
             scores. No sign-up, no API key, no billing — just call the endpoint.
           </p>
@@ -258,7 +234,7 @@ function CodeExample() {
             <Link href="/docs" className="btn-primary">Read the API docs</Link>
             <Link href="/dashboard/search" className="btn-secondary">Try it in the browser</Link>
           </div>
-          <ul className="mt-6 space-y-2 text-sm text-slate-600">
+          <ul className="mt-6 space-y-2 text-sm text-ink-600">
             <li className="flex items-start gap-2">
               <CheckIcon className="mt-0.5" /> JSON over HTTPS, CORS enabled
             </li>
@@ -281,18 +257,18 @@ function CodeExample() {
 
 function CodeBlock({ label, code }: { label: string; code: string }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-lg">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2">
+    <div className="glass-dark overflow-hidden rounded-3xl">
+      <div className="flex items-center justify-between border-b border-white/10 px-5 py-2.5">
         <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
           {label}
         </span>
         <div className="flex gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
-          <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
-          <span className="h-2.5 w-2.5 rounded-full bg-slate-700" />
+          <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+          <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+          <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
         </div>
       </div>
-      <pre className="overflow-x-auto p-4 text-xs leading-relaxed text-slate-100">
+      <pre className="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-slate-100">
         <code>{code}</code>
       </pre>
     </div>
@@ -316,26 +292,26 @@ function FreeForEveryone() {
   ];
 
   return (
-    <section id="free" className="border-t border-slate-200 bg-white">
+    <section id="free">
       <div className="mx-auto max-w-6xl px-6 py-24">
         <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Free to use</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <p className="eyebrow">Free to use</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">
             Free for everyone. No paywall.
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-base text-slate-600">
+          <p className="mx-auto mt-4 max-w-xl text-base text-ink-600">
             The full ICD-10-CM index, the bulk CSV pipeline, and the REST API —
             all free, on the same low-latency edge infrastructure.
           </p>
         </div>
         <div className="mt-12 grid gap-6 lg:grid-cols-3">
           {perks.map((p) => (
-            <div key={p.title} className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+            <div key={p.title} className="glass rounded-3xl p-7">
               <div className="flex items-center gap-2">
                 <CheckIcon className="text-brand-600" />
-                <h3 className="text-lg font-semibold text-slate-900">{p.title}</h3>
+                <h3 className="text-lg font-bold text-ink-900">{p.title}</h3>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600">{p.body}</p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-600">{p.body}</p>
             </div>
           ))}
         </div>
@@ -347,7 +323,7 @@ function FreeForEveryone() {
 function FinalCta() {
   return (
     <section className="mx-auto max-w-6xl px-6 py-20">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-10 text-center text-white sm:p-16">
+      <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 p-10 text-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_30px_60px_rgba(29,92,242,.3)] sm:p-16">
         <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:20px_20px]" />
         <div className="relative">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -360,13 +336,13 @@ function FinalCta() {
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
               href="/dashboard/search"
-              className="rounded-md bg-white px-6 py-3 text-base font-semibold text-brand-700 transition hover:bg-brand-50"
+              className="pressable rounded-full bg-white px-7 py-3 text-base font-bold text-brand-700 shadow-[inset_0_-4px_8px_rgba(29,92,242,.12),0_8px_20px_rgba(11,29,64,.2)]"
             >
               Open the app
             </Link>
             <Link
               href="/docs"
-              className="rounded-md bg-brand-800/40 px-6 py-3 text-base font-semibold text-white ring-1 ring-inset ring-white/30 transition hover:bg-brand-800/60"
+              className="pressable rounded-full bg-white/15 px-7 py-3 text-base font-bold text-white ring-1 ring-inset ring-white/40 backdrop-blur hover:bg-white/25"
             >
               Read the API docs
             </Link>
@@ -379,55 +355,23 @@ function FinalCta() {
 
 function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-sm text-slate-500 sm:flex-row">
+    <footer className="px-6 pb-8">
+      <div className="glass mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 rounded-3xl px-6 py-5 text-sm text-ink-600 sm:flex-row">
         <div className="flex items-center gap-2">
-          <LogoMark />
-          <span className="font-medium text-slate-700">
+          <LogoMark size="sm" />
+          <span className="font-bold text-ink-900">
             ICD<span className="text-brand-600">·</span>Mapper
           </span>
           <span className="ml-2">© {new Date().getFullYear()}</span>
         </div>
         <div className="flex items-center gap-5">
-          <Link href="/docs" className="hover:text-slate-900">Docs</Link>
-          <Link href="/about" className="hover:text-slate-900">About</Link>
-          <Link href="/dashboard/search" className="hover:text-slate-900">App</Link>
+          <Link href="/docs" className="hover:text-ink-900">Docs</Link>
+          <Link href="/about" className="hover:text-ink-900">About</Link>
+          <Link href="/dashboard/search" className="hover:text-ink-900">App</Link>
           <span>Built on Cloudflare</span>
         </div>
       </div>
     </footer>
-  );
-}
-
-function BackgroundGradient() {
-  return (
-    <div
-      aria-hidden="true"
-      className="absolute inset-x-0 top-0 -z-10 h-[600px] overflow-hidden"
-    >
-      <div className="absolute left-1/2 top-0 h-[400px] w-[900px] -translate-x-1/2 rounded-full bg-gradient-to-br from-brand-100 via-brand-50 to-transparent opacity-60 blur-3xl" />
-      <div className="absolute inset-x-0 top-0 h-[400px] bg-[linear-gradient(to_bottom,#fff,transparent)]" />
-    </div>
-  );
-}
-
-function LogoMark() {
-  return (
-    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M4 12h4l3 8 4-16 3 8h2" />
-      </svg>
-    </span>
   );
 }
 
