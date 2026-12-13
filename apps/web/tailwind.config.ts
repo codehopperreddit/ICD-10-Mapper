@@ -13,10 +13,18 @@ export default {
           700: "#1a4cc7",
           900: "#0f2a78",
         },
+        // Navy text scale for the Frosted Aurora theme (all pass 4.5:1 on glass at 500+).
+        ink: {
+          400: "#7a88a6",
+          500: "#4a5b7d",
+          600: "#3b4d70",
+          700: "#21407a",
+          900: "#0b1d40",
+        },
       },
       fontFamily: {
-        sans: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto"],
-        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        sans: ["Plus Jakarta Sans", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto"],
+        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
     },
   },

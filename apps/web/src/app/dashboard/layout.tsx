@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import { DashNavLink } from "./DashNavLink";
 
 
 const NAV = [
@@ -8,91 +10,48 @@ const NAV = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white p-6 sm:flex sm:flex-col">
-        <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
-          <LogoMark />
-          <span>
-            ICD<span className="text-brand-600">·</span>Mapper
-          </span>
-        </Link>
-        <nav className="mt-10 flex flex-1 flex-col gap-1 text-sm">
+    <div className="flex min-h-screen flex-col gap-4 p-4 text-ink-900 sm:flex-row sm:p-5">
+      <aside className="glass hidden w-64 shrink-0 flex-col gap-8 self-start rounded-3xl p-5 sm:sticky sm:top-5 sm:flex">
+        <Logo />
+        <nav className="flex flex-col gap-1 text-sm">
           {NAV.map((n) => (
-            <NavLink key={n.href} href={n.href} Icon={n.icon}>
+            <DashNavLink key={n.href} href={n.href} icon={<n.icon />}>
               {n.label}
-            </NavLink>
+            </DashNavLink>
           ))}
         </nav>
         <Link
           href="/docs"
-          className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+          className="pressable rounded-2xl bg-white/50 p-4 text-xs text-ink-600 shadow-[inset_0_1px_0_#fff] hover:bg-white/70"
         >
-          <span className="block font-semibold">API docs</span>
+          <span className="block font-bold text-ink-900">API docs</span>
           <span className="mt-0.5 block">REST reference and code examples.</span>
         </Link>
       </aside>
 
-      <div className="flex-1">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3 sm:hidden">
-            <Link href="/" className="flex items-center gap-2 text-base font-bold tracking-tight">
-              <LogoMark />
-              <span>ICD<span className="text-brand-600">·</span>Mapper</span>
-            </Link>
+      <div className="min-w-0 flex-1">
+        <header className="glass sticky top-4 z-30 flex items-center justify-between gap-3 rounded-full py-2 pl-4 pr-2 sm:top-5">
+          <div className="sm:hidden">
+            <Logo size="sm" />
           </div>
-          <span className="hidden text-sm font-medium text-slate-500 sm:block">
+          <span className="hidden items-center gap-2 text-sm font-semibold text-ink-600 sm:inline-flex">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,.18)]" />
             Free · no sign-up required
           </span>
-          <Link href="/docs" className="text-sm text-slate-600 hover:text-brand-700">
-            API docs
-          </Link>
+          <Link href="/docs" className="btn-secondary">API docs</Link>
         </header>
 
-        <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-2 text-sm sm:hidden">
+        <nav className="mt-3 flex gap-2 overflow-x-auto text-sm sm:hidden">
           {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className="whitespace-nowrap rounded-md px-3 py-1.5 text-slate-700 hover:bg-slate-100"
-            >
+            <Link key={n.href} href={n.href} className="chip whitespace-nowrap text-sm">
               {n.label}
             </Link>
           ))}
         </nav>
 
-        <div className="mx-auto max-w-5xl p-4 sm:p-8">{children}</div>
+        <div className="mx-auto max-w-5xl px-1 py-8 sm:px-4">{children}</div>
       </div>
     </div>
-  );
-}
-
-function NavLink({
-  href,
-  Icon,
-  children,
-}: {
-  href: string;
-  Icon: () => React.ReactElement;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-slate-700 transition hover:bg-slate-100 hover:text-brand-700"
-    >
-      <span className="text-slate-400"><Icon /></span>
-      {children}
-    </Link>
-  );
-}
-
-function LogoMark() {
-  return (
-    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 12h4l3 8 4-16 3 8h2" />
-      </svg>
-    </span>
   );
 }
 

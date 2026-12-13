@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { GlassNav } from "@/components/Logo";
 
 
 export const metadata = {
@@ -12,11 +12,11 @@ const API_URL =
 
 export default function DocsPage() {
   return (
-    <main className="min-h-screen bg-slate-50">
-      <DocsHeader />
+    <main className="min-h-screen pb-16 text-ink-900">
+      <GlassNav />
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr]">
         <aside className="hidden lg:block">
-          <nav className="sticky top-24 space-y-1 text-sm">
+          <nav className="glass sticky top-24 space-y-1 rounded-3xl p-3 text-sm">
             <TocLink href="#overview">Overview</TocLink>
             <TocLink href="#auth">Authentication</TocLink>
             <TocLink href="#search">Search</TocLink>
@@ -27,7 +27,7 @@ export default function DocsPage() {
           </nav>
         </aside>
 
-        <article className="prose max-w-none space-y-12">
+        <article className="glass-strong min-w-0 space-y-12 rounded-[2rem] p-6 sm:p-10">
           <Section id="overview" title="Overview">
             <p>
               ICD Mapper is a REST API for converting free-text clinical
@@ -115,14 +115,14 @@ export default function DocsPage() {
               human <code>message</code>. Common cases:
             </p>
             <table className="w-full text-sm">
-              <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
                 <tr>
                   <th className="py-2">Status</th>
                   <th className="py-2">Error</th>
                   <th className="py-2">When</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/70">
                 <ErrRow code="400" name="bad_request" when="Missing/invalid query parameters or CSV columns." />
                 <ErrRow code="404" name="not_found" when="Unknown route or job ID." />
                 <ErrRow code="413" name="bad_request" when="CSV upload exceeds 25 MB." />
@@ -139,20 +139,20 @@ export default function DocsPage() {
               abusive bursts:
             </p>
             <table className="w-full text-sm">
-              <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
                 <tr>
                   <th className="py-2 pr-4">Endpoint</th>
                   <th className="py-2">Limit per IP</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/70">
                 <tr>
-                  <td className="py-2 pr-4 font-mono text-slate-900">/api/search, /api/public/search</td>
-                  <td className="py-2 text-slate-700">120 requests / minute (shared)</td>
+                  <td className="py-2 pr-4 font-mono text-ink-900">/api/search, /api/public/search</td>
+                  <td className="py-2 text-ink-600">120 requests / minute (shared)</td>
                 </tr>
                 <tr>
-                  <td className="py-2 pr-4 font-mono text-slate-900">POST /api/bulk-map</td>
-                  <td className="py-2 text-slate-700">10 uploads / minute</td>
+                  <td className="py-2 pr-4 font-mono text-ink-900">POST /api/bulk-map</td>
+                  <td className="py-2 text-ink-600">10 uploads / minute</td>
                 </tr>
               </tbody>
             </table>
@@ -168,30 +168,11 @@ export default function DocsPage() {
   );
 }
 
-function DocsHeader() {
-  return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-        <Link href="/" className="text-lg font-bold tracking-tight">
-          ICD<span className="text-brand-600">·</span>Mapper
-          <span className="ml-2 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-            Docs
-          </span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <Link href="/" className="btn-secondary">Back to site</Link>
-          <Link href="/dashboard/search" className="btn-primary">Open the app</Link>
-        </div>
-      </div>
-    </header>
-  );
-}
-
 function TocLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a
       href={href}
-      className="block rounded-md px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+      className="block rounded-2xl px-3 py-2 font-semibold text-ink-600 transition hover:bg-white/70 hover:text-ink-900"
     >
       {children}
     </a>
@@ -209,8 +190,8 @@ function Section({
 }) {
   return (
     <section id={id} className="scroll-mt-24">
-      <h2 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h2>
-      <div className="mt-4 space-y-4 text-slate-700">{children}</div>
+      <h2 className="text-2xl font-extrabold tracking-tight text-ink-900">{title}</h2>
+      <div className="mt-4 space-y-4 text-ink-600">{children}</div>
     </section>
   );
 }
@@ -223,11 +204,11 @@ function Endpoint({ method, path }: { method: string; path: string }) {
         ? "bg-red-100 text-red-800"
         : "bg-brand-100 text-brand-800";
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 font-mono text-sm">
+    <div className="flex items-center gap-3 rounded-2xl bg-white/70 shadow-[inset_0_1px_0_#fff,0_2px_8px_rgba(31,58,120,.08)] px-4 py-3 font-mono text-sm">
       <span className={`rounded px-2 py-0.5 text-xs font-bold uppercase ${tone}`}>
         {method}
       </span>
-      <code className="text-slate-800">{path}</code>
+      <code className="text-ink-900">{path}</code>
     </div>
   );
 }
@@ -235,7 +216,7 @@ function Endpoint({ method, path }: { method: string; path: string }) {
 function ParamTable({ rows }: { rows: Array<[string, string, string, string]> }) {
   return (
     <table className="w-full text-sm">
-      <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500">
+      <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
         <tr>
           <th className="py-2 pr-4">Param</th>
           <th className="py-2 pr-4">Type</th>
@@ -243,13 +224,13 @@ function ParamTable({ rows }: { rows: Array<[string, string, string, string]> })
           <th className="py-2">Description</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-white/70">
         {rows.map(([name, type, req, desc]) => (
           <tr key={name}>
-            <td className="py-2 pr-4 font-mono text-slate-900">{name}</td>
-            <td className="py-2 pr-4 text-slate-500">{type}</td>
-            <td className="py-2 pr-4 text-slate-500">{req}</td>
-            <td className="py-2 text-slate-700">{desc}</td>
+            <td className="py-2 pr-4 font-mono text-ink-900">{name}</td>
+            <td className="py-2 pr-4 text-ink-500">{type}</td>
+            <td className="py-2 pr-4 text-ink-500">{req}</td>
+            <td className="py-2 text-ink-600">{desc}</td>
           </tr>
         ))}
       </tbody>
@@ -260,20 +241,20 @@ function ParamTable({ rows }: { rows: Array<[string, string, string, string]> })
 function ErrRow({ code, name, when }: { code: string; name: string; when: string }) {
   return (
     <tr>
-      <td className="py-2 pr-4 font-mono text-slate-900">{code}</td>
-      <td className="py-2 pr-4 font-mono text-slate-500">{name}</td>
-      <td className="py-2 text-slate-700">{when}</td>
+      <td className="py-2 pr-4 font-mono text-ink-900">{code}</td>
+      <td className="py-2 pr-4 font-mono text-ink-500">{name}</td>
+      <td className="py-2 text-ink-600">{when}</td>
     </tr>
   );
 }
 
 function Code({ label, children }: { label: string; children: string }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-      <div className="border-b border-slate-800 px-4 py-2 text-xs font-medium uppercase tracking-wider text-slate-400">
+    <div className="glass-dark overflow-hidden rounded-2xl">
+      <div className="border-b border-white/10 px-4 py-2 text-xs font-medium uppercase tracking-wider text-[#a5b4d6]">
         {label}
       </div>
-      <pre className="overflow-x-auto p-4 text-xs leading-relaxed text-slate-100">
+      <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-[#eef2ff]">
         <code>{children}</code>
       </pre>
     </div>
@@ -282,9 +263,9 @@ function Code({ label, children }: { label: string; children: string }) {
 
 function KeyVal({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">
-      <span className="w-24 text-xs uppercase tracking-wider text-slate-500">{label}</span>
-      <span className={mono ? "font-mono text-slate-800" : "text-slate-800"}>{value}</span>
+    <div className="flex items-center gap-3 rounded-2xl bg-white/70 shadow-[inset_0_1px_0_#fff,0_2px_8px_rgba(31,58,120,.08)] px-4 py-2 text-sm">
+      <span className="w-24 text-xs uppercase tracking-wider text-ink-500">{label}</span>
+      <span className={mono ? "font-mono text-ink-900" : "text-ink-900"}>{value}</span>
     </div>
   );
 }

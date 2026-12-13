@@ -1,38 +1,191 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * "Frosted Aurora" design language: frosted liquid-glass surfaces floating
+ * over soft blue / mint / lilac light, with tactile keycap tiles for codes.
+ */
 :root {
-  --background: 248 250 252;
-  --foreground: 15 23 42;
+  --background: 234 240 250;
+  --foreground: 11 29 64;
+  --glass-bg: rgba(255, 255, 255, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -8px 20px rgba(255, 255, 255, 0.18), 0 12px 32px rgba(31, 58, 120, 0.12);
+  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
-html, body {
+html {
   background: rgb(var(--background));
+}
+
+/* body stays transparent so the fixed aurora layer below shows through. */
+html,
+body {
   color: rgb(var(--foreground));
   min-height: 100%;
 }
 
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto;
+  position: relative;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Aurora light behind every page; fixed so glass always has colour to refract. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40vw 40vw at 5% 0%, rgba(143, 179, 255, 0.75), transparent 70%),
+    radial-gradient(36vw 36vw at 100% 15%, rgba(158, 232, 214, 0.7), transparent 70%),
+    radial-gradient(42vw 34vw at 50% 70%, rgba(211, 194, 255, 0.6), transparent 70%),
+    radial-gradient(30vw 30vw at 90% 100%, rgba(255, 210, 184, 0.55), transparent 70%);
+  filter: blur(20px);
+}
+
 @layer components {
+  /* ---- Glass surfaces ---- */
+  .glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+  }
+  .glass-strong {
+    @apply glass;
+    background: rgba(255, 255, 255, 0.62);
+  }
+  .glass-dark {
+    background: linear-gradient(160deg, rgba(15, 28, 61, 0.9), rgba(11, 20, 46, 0.86));
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 20px 40px rgba(11, 29, 64, 0.25);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+  }
+
+  /* Springy press feedback for anything tappable. */
+  .pressable {
+    transition: transform 0.18s var(--spring), box-shadow 0.18s ease, background-color 0.18s ease;
+  }
+  .pressable:hover {
+    transform: translateY(-2px) scale(1.015);
+  }
+  .pressable:active {
+    transform: translateY(1px) scale(0.97);
+  }
+
+  /* ---- Buttons ---- */
   .btn {
-    @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition;
+    @apply pressable inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold
+           disabled:pointer-events-none disabled:opacity-60;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+    @apply btn text-white;
+    background: linear-gradient(180deg, #5b8cff 0%, #2457ea 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -6px 12px rgba(10, 30, 120, 0.35),
+      0 8px 20px rgba(36, 87, 234, 0.35);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(180deg, #6a97ff 0%, #2a5ff2 100%);
   }
   .btn-secondary {
-    @apply btn bg-white text-slate-900 ring-1 ring-slate-200 hover:bg-slate-50;
+    @apply btn glass text-ink-700 hover:text-ink-900;
   }
+
+  /* ---- Cards & inputs ---- */
   .card {
-    @apply rounded-xl bg-white p-6 ring-1 ring-slate-200 shadow-sm;
+    @apply glass rounded-3xl p-6;
   }
   .input {
-    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm
-           focus:outline-none focus:ring-2 focus:ring-brand-500;
+    @apply w-full rounded-2xl px-4 py-3 text-sm text-ink-900 placeholder-ink-400 transition
+           focus:outline-none focus:ring-2 focus:ring-brand-500/60;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: inset 0 1px 3px rgba(31, 58, 120, 0.12);
+  }
+
+  .chip {
+    @apply glass pressable rounded-full px-4 py-2 text-xs font-semibold text-ink-700 hover:text-brand-700;
+  }
+
+  .eyebrow {
+    @apply text-sm font-semibold uppercase tracking-wider text-brand-600;
+  }
+
+  /* ---- Keycap code tiles (tactile, press down when tapped) ---- */
+  .keycap {
+    @apply inline-flex items-center justify-center rounded-2xl px-3 py-2.5 font-mono text-[15px] font-bold text-ink-900;
+    min-width: 5.5rem;
+    background: #fff7e0;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), 0 5px 0 var(--keycap-edge, #d8c79f),
+      0 10px 18px rgba(31, 58, 120, 0.16);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .keycap:hover {
+    transform: translateY(-2px) rotate(-1deg);
+  }
+  .keycap:active,
+  .keycap[data-pressed="true"] {
+    transform: translateY(4px);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), 0 1px 0 var(--keycap-edge, #d8c79f),
+      0 4px 8px rgba(31, 58, 120, 0.16);
+  }
+  .keycap-sun {
+    background: #ffe08a;
+    --keycap-edge: #d9b24a;
+  }
+  .keycap-mint {
+    background: #a8ecdf;
+    --keycap-edge: #6cc3b2;
+  }
+  .keycap-lilac {
+    background: #d9ceff;
+    --keycap-edge: #a796e6;
+  }
+  .keycap-peach {
+    background: #ffc8b2;
+    --keycap-edge: #e0977a;
+  }
+  .keycap-sky {
+    background: #c9dcff;
+    --keycap-edge: #8eaee8;
+  }
+
+  /* Liquid confidence track. */
+  .liquid-track {
+    @apply h-2.5 overflow-hidden rounded-full;
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 1px 3px rgba(31, 58, 120, 0.18);
+  }
+  .liquid-fill {
+    @apply block h-full rounded-full transition-all duration-500;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable,
+  .keycap,
+  .liquid-fill {
+    transition: none;
+  }
+  .pressable:hover,
+  .keycap:hover {
+    transform: none;
   }
 }
