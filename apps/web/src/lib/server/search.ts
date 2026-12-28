@@ -11,6 +11,7 @@ import {
   STOPWORDS,
   SYNONYMS,
 } from "./search-synonyms";
+import { MARK_END, MARK_START, rankByConfidence, type Concept } from "./confidence";
 
 /* -------------------------------------------------------------------------- */
 /* Query parsing                                                              */
@@ -36,7 +37,14 @@ export interface ParsedQuery {
   relaxed: string | null;
   /** Any concept may match (fallback when strict finds nothing). */
   loose: string;
+  /** Meaningful words the MATCH expressions leave out, e.g. the "c" of "hepatitis c". */
+  unsearched: string[];
+  /** Everything the user asked for, used to score how well a match answers it. */
+  concepts: Concept[];
 }
+
+/** How much a generic word ("disease") counts towards confidence, against 1 for others. */
+const GENERIC_WEIGHT = 0.3;
 
 function fixSpelling(word: string): string {
   const direct = SPELLING[word];
@@ -78,6 +86,22 @@ function altExpr(words: string[]): string {
 function groupExpr(g: Group): string {
   const parts = [...new Set(g.alts.map(altExpr))];
   return parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`;
+}
+
+/** Words whose next letter is part of the name: "hepatitis C", "vitamin D". */
+const LETTERED = new Set(["hepatitis", "vitamin", "influenza", "type", "group", "factor"]);
+
+/**
+ * Words that matter to the answer but are too noisy to search for. A match
+ * lacking them scores lower: active stroke is not "history of stroke".
+ */
+function unsearchedWords(words: Word[]): string[] {
+  const out = new Set<string>();
+  words.forEach(({ w }, i) => {
+    if (w === "history" || w === "hx") out.add("history");
+    else if (/^[a-z]$/.test(w) && i > 0 && LETTERED.has(words[i - 1]!.w)) out.add(w);
+  });
+  return [...out];
 }
 
 /**
@@ -126,7 +150,13 @@ export function parseQuery(raw: string): ParsedQuery | null {
   const kept = groups.filter((g) => !isGeneric(g));
   const relaxed =
     kept.length > 0 && kept.length < groups.length ? kept.map(groupExpr).join(" AND ") : null;
-  return { strict: exprs.join(" AND "), relaxed, loose: exprs.join(" OR ") };
+  const concepts: Concept[] = groups.map((g) => ({
+    alts: g.alts,
+    weight: isGeneric(g) ? GENERIC_WEIGHT : 1,
+  }));
+  const unsearched = unsearchedWords(words);
+  for (const w of unsearched) concepts.push({ alts: [[w]], weight: 1 });
+  return { strict: exprs.join(" AND "), relaxed, loose: exprs.join(" OR "), unsearched, concepts };
 }
 
 /** Back-compat helper: the precise MATCH expression for a query. */
@@ -181,7 +211,8 @@ function memoSet(key: string, value: IcdMatch[]): void {
 export function searchCacheKey(query: string, limit: number): string {
   const code = parseCodeQuery(query);
   const parsed = parseQuery(query);
-  return `${limit}:${code ?? ""}|${parsed?.strict ?? ""}`;
+  // "stroke" and "history of stroke" search alike but score differently.
+  return `${limit}:${code ?? ""}|${parsed?.unsearched.join(" ") ?? ""}|${parsed?.strict ?? ""}`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -197,39 +228,44 @@ interface CodeRow {
 }
 
 interface FtsRow extends CodeRow {
-  rank: number;
+  /** Description with the matched words wrapped in MARK_START / MARK_END. */
+  marked: string;
 }
 
-async function runFts(db: D1Database, match: string, limit: number): Promise<FtsRow[]> {
+async function runFts(db: D1Database, match: string): Promise<FtsRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.code, c.description, c.category, c.chapter, bm25(icd10_fts) AS rank
+      `SELECT c.id, c.code, c.description, c.category, c.chapter,
+              highlight(icd10_fts, 0, ?3, ?4) AS marked
        FROM icd10_fts
        JOIN icd10_codes c ON c.id = icd10_fts.rowid
        WHERE icd10_fts MATCH ?1
-       ORDER BY rank, length(c.description)
+       ORDER BY bm25(icd10_fts), length(c.description)
        LIMIT ?2`
     )
-    .bind(match, limit)
+    .bind(match, CANDIDATES, MARK_START, MARK_END)
     .all<FtsRow>();
   return results ?? [];
 }
 
-function toMatches(rows: FtsRow[], scale: number): IcdMatch[] {
-  if (rows.length === 0) return [];
-  const best = Math.min(...rows.map((r) => Math.abs(r.rank)));
-  return rows.map((r) => {
-    const rank = Math.abs(r.rank);
-    const ratio = best === 0 || rank === 0 ? 1 : Math.min(1, best / rank);
-    return {
-      id: r.id,
-      code: r.code,
-      description: r.description,
-      category: r.category,
-      chapter: r.chapter,
-      confidence: Number((ratio * scale).toFixed(4)),
-    };
-  });
+/**
+ * Candidates scored per search. Always the same number, so a query gets the
+ * same top match and confidence whatever `limit` is. At least the API's
+ * maximum limit (20).
+ */
+const CANDIDATES = 20;
+
+function toMatches(rows: FtsRow[], concepts: Concept[], limit: number): IcdMatch[] {
+  return rankByConfidence(rows, concepts)
+    .slice(0, limit)
+    .map(({ row, confidence }) => ({
+      id: row.id,
+      code: row.code,
+      description: row.description,
+      category: row.category,
+      chapter: row.chapter,
+      confidence,
+    }));
 }
 
 async function searchByCode(db: D1Database, prefix: string, limit: number): Promise<IcdMatch[]> {
@@ -242,11 +278,14 @@ async function searchByCode(db: D1Database, prefix: string, limit: number): Prom
        ORDER BY length(code), code
        LIMIT ?3`
     )
-    .bind(prefix, `${prefix}~`, limit)
+    .bind(prefix, `${prefix}~`, Math.max(limit, 2))
     .all<CodeRow>();
-  return (results ?? []).map((r) => ({
+  const rows = results ?? [];
+  // A partial code ("E11") that several codes start with doesn't pick one.
+  const other = rows.length === 1 ? 0.9 : 0.5;
+  return rows.slice(0, limit).map((r) => ({
     ...r,
-    confidence: r.code === prefix ? 1 : 0.9,
+    confidence: r.code === prefix ? 1 : other,
   }));
 }
 
@@ -260,16 +299,13 @@ async function searchUncached(db: D1Database, query: string, limit: number): Pro
   const parsed = parseQuery(query);
   if (!parsed) return [];
 
-  const strict = await runFts(db, parsed.strict, limit);
-  if (strict.length > 0 || parsed.loose === parsed.strict) {
-    return toMatches(strict, 1);
+  let rows = await runFts(db, parsed.strict);
+  if (rows.length === 0 && parsed.relaxed) rows = await runFts(db, parsed.relaxed);
+  // Nothing matched every word: fall back to "any word".
+  if (rows.length === 0 && parsed.loose !== parsed.strict) {
+    rows = await runFts(db, parsed.loose);
   }
-  if (parsed.relaxed) {
-    const relaxed = await runFts(db, parsed.relaxed, limit);
-    if (relaxed.length > 0) return toMatches(relaxed, 0.8);
-  }
-  // Nothing matched every word: fall back to "any word", flagged with lower confidence.
-  return toMatches(await runFts(db, parsed.loose, limit), 0.5);
+  return toMatches(rows, parsed.concepts, limit);
 }
 
 /**
