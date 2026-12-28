@@ -1,9 +1,10 @@
 import type { HccCategories } from "@icd-mapper/shared";
 
 const MODELS: Array<{ key: keyof HccCategories; label: string; title: string; always?: boolean }> = [
-  // V28 and V24 are always listed, so a code dropped from V28 is easy to spot.
+  // V28 is the current model, so it is always listed: "none" marks a code it dropped.
   { key: "v28", label: "HCC V28", title: "CMS-HCC model V28", always: true },
-  { key: "v24", label: "HCC V24", title: "CMS-HCC model V24", always: true },
+  // CMS no longer publishes V24, so a missing value can mean "unknown", not "none".
+  { key: "v24", label: "Past HCC V24", title: "CMS-HCC model V24, replaced by V28" },
   { key: "rxhcc_v08", label: "RxHCC V08", title: "Part D RxHCC model V08" },
   { key: "esrd_v24", label: "ESRD V24", title: "ESRD HCC model V24" },
   { key: "esrd_v21", label: "ESRD V21", title: "ESRD HCC model V21" },

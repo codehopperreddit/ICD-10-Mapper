@@ -81,7 +81,9 @@ export default function DocsPage() {
             <p>
               <code>hcc</code> lists the CMS-HCC (V24, V28), ESRD and RxHCC
               risk-adjustment categories of the code. An empty list means the
-              code has no category in that model.
+              code has no category in that model. V28 is the current CMS-HCC
+              model. V24 is a past model that CMS no longer publishes, so its
+              list can also be empty for newer codes.
             </p>
           </Section>
 
