@@ -1,14 +1,13 @@
 import { GlassNav } from "@/components/Logo";
-
+import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
   title: "API Docs — ICD Mapper",
   description: "REST API reference for the ICD Mapper service.",
 };
 
-// The API is served same-origin from this Pages app (e.g. https://icd-mapper.pages.dev/api/*).
-const API_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://icd-mapper.pages.dev";
+// The API is served from the same origin as the site.
+const API_URL = SITE_URL;
 
 export default function DocsPage() {
   return (
@@ -32,8 +31,7 @@ export default function DocsPage() {
             <p>
               ICD Mapper is a REST API for converting free-text clinical
               descriptions into ranked <strong>ICD-10-CM</strong> codes. The API
-              is hosted on Cloudflare Workers, runs at the edge globally, and
-              returns JSON over HTTPS.
+              is hosted on Cloudflare Workers and returns JSON over HTTPS.
             </p>
             <KeyVal label="Base URL" value={API_URL} mono />
             <KeyVal label="Content type" value="application/json" mono />
@@ -56,7 +54,7 @@ export default function DocsPage() {
                 ["limit", "number", "optional", "1–20, default 5."],
               ]}
             />
-            <Code label="Request">{`curl "${API_URL}/api/search?q=type+2+diabetes+with+neuropathy&limit=3"`}</Code>
+            <Code label="Request">{`curl "${API_URL}/api/search?q=type+2+diabetes+with+neuropathy&limit=1"`}</Code>
             <Code label="Response 200">{`{
   "query": "type 2 diabetes with neuropathy",
   "matches": [
@@ -65,8 +63,8 @@ export default function DocsPage() {
       "code": "E11.40",
       "description": "Type 2 diabetes mellitus with diabetic neuropathy, unspecified",
       "category": "E11",
-      "chapter": "Endocrine, nutritional and metabolic diseases",
-      "confidence": 1.0
+      "chapter": "Ch 4: Endocrine, nutritional and metabolic diseases",
+      "confidence": 1
     }
   ],
   "cached": false
@@ -79,7 +77,7 @@ export default function DocsPage() {
               Alias of <code>/api/search</code>, kept for backwards
               compatibility. Same parameters, response and limits.
             </p>
-            <Code label="Request">{`curl "${API_URL}/api/public/search?q=broken+left+wrist"`}</Code>
+            <Code label="Request">{`curl "${API_URL}/api/public/search?q=essential+hypertension"`}</Code>
           </Section>
 
           <Section id="bulk" title="Bulk CSV mapping">

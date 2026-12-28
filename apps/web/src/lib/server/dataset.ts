@@ -40,3 +40,29 @@ export async function getLoadedDataset(env: Env): Promise<LoadedDataset | null> 
     return null; // table not created yet
   }
 }
+
+const CODE_COUNT_KEY = "stats:code_count";
+const CODE_COUNT_TTL_SECONDS = 6 * 60 * 60;
+
+/**
+ * How many codes are searchable right now, or null if D1 can't say.
+ * COUNT(*) reads every row, so the number is kept in KV for six hours.
+ */
+export async function getCodeCount(env: Env): Promise<number | null> {
+  try {
+    const cached = Number(await env.CACHE.get(CODE_COUNT_KEY));
+    if (cached > 0) return cached;
+  } catch {
+    // KV unavailable: count directly.
+  }
+  try {
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM icd10_codes").first<{ n: number }>();
+    if (!row?.n) return null;
+    await env.CACHE.put(CODE_COUNT_KEY, String(row.n), {
+      expirationTtl: CODE_COUNT_TTL_SECONDS,
+    }).catch(() => undefined);
+    return row.n;
+  } catch {
+    return null;
+  }
+}

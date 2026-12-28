@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { PublicSearchDemo } from "@/components/PublicSearchDemo";
 import { GlassNav, LogoMark } from "@/components/Logo";
+import { getCodeCount } from "@/lib/server/dataset";
+import { getEnv } from "@/lib/server/env";
+import { SITE_URL } from "@/lib/site";
 
+// The code count comes from D1 at request time so it always matches the data.
+export const dynamic = "force-dynamic";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const codeCount = (await getCodeCount(getEnv()))?.toLocaleString("en-US") ?? null;
   return (
     <main className="min-h-screen overflow-x-hidden text-ink-900">
       <GlassNav />
-      <Hero />
-      <SocialProof />
+      <Hero codeCount={codeCount} />
+      <Stats codeCount={codeCount} />
       <Features />
       <HowItWorks />
       <CodeExample />
@@ -19,25 +25,25 @@ export default function LandingPage() {
   );
 }
 
-function Hero() {
+function Hero({ codeCount }: { codeCount: string | null }) {
   return (
     <section className="relative isolate">
       <div className="mx-auto max-w-6xl px-6 pb-12 pt-16 sm:pt-24">
         <div className="text-center">
           <div className="glass mx-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink-700">
             <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,.18)]" />
-            ICD-10-CM 2024 · 70,000+ codes · sub-100ms responses
+            {codeCount ? `ICD-10-CM · ${codeCount} codes` : "ICD-10-CM code search"}
           </div>
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold leading-[1.04] tracking-[-0.035em] text-ink-900 sm:text-6xl">
-            Map any diagnosis to the right
-            <span className="bg-gradient-to-br from-brand-500 to-brand-900 bg-clip-text text-transparent">
-              {" "}ICD-10 code{" "}
+            Map a diagnosis to its{" "}
+            <span className="whitespace-nowrap bg-gradient-to-br from-brand-500 to-brand-900 bg-clip-text text-transparent">
+              ICD-10 code
             </span>
-            in milliseconds.
+            {" "}in seconds.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-ink-600">
-            Drop in free-text diagnoses or upload a CSV. Get ranked ICD-10-CM codes back, every time —
-            backed by SQLite FTS5 fuzzy search at the edge.
+            Drop in free-text diagnoses or upload a CSV. Get ranked ICD-10-CM codes back,
+            each with a confidence score.
           </p>
         </div>
 
@@ -63,14 +69,14 @@ function Hero() {
   );
 }
 
-function SocialProof() {
+function Stats({ codeCount }: { codeCount: string | null }) {
   return (
     <section className="px-6">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 text-center sm:grid-cols-4">
-        <Stat value="70k+" label="ICD-10-CM codes indexed" />
-        <Stat value="<100ms" label="Average search latency" />
-        <Stat value="99.9%" label="Edge uptime (Cloudflare)" />
-        <Stat value="10k" label="Rows per CSV upload" />
+        <Stat value={codeCount ?? "ICD-10"} label="Codes searchable" />
+        <Stat value="$0" label="No account needed" />
+        <Stat value="120" label="Lookups per minute" />
+        <Stat value="10,000" label="Rows per CSV upload" />
       </div>
     </section>
   );
@@ -89,13 +95,13 @@ const KEYCAP_TONES = ["keycap-sky", "keycap-mint", "keycap-lilac", "keycap-sun",
 
 const FEATURES = [
   {
-    title: "Edge-fast fuzzy search",
-    body: "FTS5 over the full ICD-10-CM index, served from Cloudflare's global D1 replica. Typos and partial phrases still match.",
+    title: "Forgiving search",
+    body: "Understands common abbreviations, everyday terms, British spellings and frequent typos, and matches partial words.",
     Icon: BoltIcon,
   },
   {
     title: "Bulk CSV mapping",
-    body: "Upload a CSV with a diagnosis_text column. Get a ranked CSV back in seconds with code, description, and confidence.",
+    body: "Upload a CSV with a diagnosis_text column. Get the same rows back with the top code, its description, and a confidence score.",
     Icon: TableIcon,
   },
   {
@@ -105,17 +111,17 @@ const FEATURES = [
   },
   {
     title: "Confidence scoring",
-    body: "Every match comes with a normalized BM25 confidence so your team can flag low-trust rows for human review.",
+    body: "Every match comes with a confidence score so your team can flag weaker rows for human review.",
     Icon: GaugeIcon,
   },
   {
-    title: "HIPAA-friendly architecture",
-    body: "Stateless edge workers, no PHI persisted beyond ephemeral CSV jobs.",
+    title: "Keep patient details out",
+    body: "This is a public tool. Remove names, dates of birth and record numbers before you search or upload; only the diagnosis text is needed.",
     Icon: ShieldIcon,
   },
   {
     title: "Built for developers",
-    body: "Predictable JSON, 1-hour edge caching, and generous per-IP burst limits so scripts just work.",
+    body: "Predictable JSON, clear error codes, and up to 120 lookups a minute from one IP address.",
     Icon: CodeIcon,
   },
 ];
@@ -129,8 +135,8 @@ function Features() {
           Built for billing &amp; coding teams
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-base text-ink-600">
-          Everything you need to turn free-text clinical descriptions into clean,
-          billable ICD-10 codes — free, without a legacy enterprise suite.
+          Everything you need to turn free-text clinical descriptions into
+          ICD-10 codes — free, without a legacy enterprise suite.
         </p>
       </div>
       <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -155,12 +161,12 @@ const STEPS = [
   {
     n: "01",
     title: "Type or upload",
-    body: "Search a single diagnosis from the UI, or upload a CSV with a `diagnosis_text` column.",
+    body: "Search a single diagnosis from the UI, or upload a CSV with a diagnosis_text column.",
   },
   {
     n: "02",
     title: "We rank matches",
-    body: "Our FTS5 index over ICD-10-CM 2024 returns the top candidates with normalized confidence scores.",
+    body: "We search the ICD-10-CM descriptions and return the top candidates with confidence scores.",
   },
   {
     n: "03",
@@ -197,7 +203,7 @@ function HowItWorks() {
 }
 
 function CodeExample() {
-  const curl = `curl "https://icd-mapper.pages.dev/api/search?q=type+2+diabetes+with+neuropathy"`;
+  const curl = `curl "${SITE_URL}/api/search?q=type+2+diabetes+with+neuropathy&limit=2"`;
 
   const response = `{
   "query": "type 2 diabetes with neuropathy",
@@ -205,14 +211,14 @@ function CodeExample() {
     {
       "code": "E11.40",
       "description": "Type 2 diabetes mellitus with diabetic neuropathy, unspecified",
-      "chapter": "Endocrine, nutritional and metabolic diseases",
-      "confidence": 1.0
+      "chapter": "Ch 4: Endocrine, nutritional and metabolic diseases",
+      "confidence": 1
     },
     {
-      "code": "E11.42",
-      "description": "Type 2 diabetes mellitus with diabetic polyneuropathy",
-      "chapter": "Endocrine, nutritional and metabolic diseases",
-      "confidence": 0.87
+      "code": "E11.43",
+      "description": "Type 2 diabetes mellitus with diabetic autonomic (poly)neuropathy",
+      "chapter": "Ch 4: Endocrine, nutritional and metabolic diseases",
+      "confidence": 0.9578
     }
   ],
   "cached": false
@@ -236,13 +242,13 @@ function CodeExample() {
           </div>
           <ul className="mt-6 space-y-2 text-sm text-ink-600">
             <li className="flex items-start gap-2">
-              <CheckIcon className="mt-0.5" /> JSON over HTTPS, CORS enabled
+              <CheckIcon className="mt-0.5" /> JSON over HTTPS, called from your server or scripts
             </li>
             <li className="flex items-start gap-2">
-              <CheckIcon className="mt-0.5" /> Only rate-limited on abusive request bursts
+              <CheckIcon className="mt-0.5" /> Up to 120 lookups a minute per IP address
             </li>
             <li className="flex items-start gap-2">
-              <CheckIcon className="mt-0.5" /> 1-hour edge cache on identical queries
+              <CheckIcon className="mt-0.5" /> Up to 20 ranked matches per query
             </li>
           </ul>
         </div>
@@ -300,8 +306,8 @@ function FreeForEveryone() {
             Free for everyone. No paywall.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base text-ink-600">
-            The full ICD-10-CM index, the bulk CSV pipeline, and the REST API —
-            all free, on the same low-latency edge infrastructure.
+            Code search, the bulk CSV pipeline, and the REST API —
+            all free.
           </p>
         </div>
         <div className="mt-12 grid gap-6 lg:grid-cols-3">

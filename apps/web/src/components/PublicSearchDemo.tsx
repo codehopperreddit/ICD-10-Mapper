@@ -8,8 +8,8 @@ import { LiquidConfidence } from "./LiquidConfidence";
 const EXAMPLES = [
   "type 2 diabetes with neuropathy",
   "acute myocardial infarction",
-  "broken left wrist",
-  "covid-19 pneumonia",
+  "asthma with exacerbation",
+  "chronic kidney disease stage 4",
   "major depressive disorder, recurrent",
   "essential hypertension",
 ];

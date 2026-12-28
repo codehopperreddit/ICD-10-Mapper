@@ -1,6 +1,6 @@
 import { GlassNav } from "@/components/Logo";
 import { getEnv } from "@/lib/server/env";
-import { getLoadedDataset } from "@/lib/server/dataset";
+import { getCodeCount, getLoadedDataset } from "@/lib/server/dataset";
 
 export const metadata = {
   title: "About — ICD Mapper",
@@ -21,7 +21,8 @@ function formatUtc(ts: string | null): string | null {
 }
 
 export default async function AboutPage() {
-  const dataset = await getLoadedDataset(getEnv());
+  const env = getEnv();
+  const [dataset, codeCount] = await Promise.all([getLoadedDataset(env), getCodeCount(env)]);
   const loaded = formatUtc(dataset?.loadedAt ?? null);
   const checked = formatUtc(dataset?.checkedAt ?? null);
 
@@ -54,7 +55,7 @@ export default async function AboutPage() {
                 {loaded ? <>, loaded on {loaded}</> : null}.
               </p>
               <p>
-                {dataset.codeCount != null ? <>{dataset.codeCount.toLocaleString("en-US")} codes</> : null}
+                {codeCount != null ? <>{codeCount.toLocaleString("en-US")} codes searchable</> : null}
                 {dataset.paymentYears ? <> · payment-year flags for {dataset.paymentYears}</> : null}
                 {checked ? <> · last checked for CMS updates on {checked}</> : null}
               </p>
