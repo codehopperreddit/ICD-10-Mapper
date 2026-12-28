@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { IcdMatch, SearchResponse } from "@icd-mapper/shared";
 import { KeycapCode } from "./KeycapCode";
 import { LiquidConfidence } from "./LiquidConfidence";
+import { MatchList } from "./MatchList";
 
 export function SearchBox() {
   const [q, setQ] = useState("");
@@ -34,11 +35,11 @@ export function SearchBox() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={onSubmit} className="glass flex flex-col gap-2 rounded-[1.75rem] p-2 sm:flex-row sm:items-center">
+      <form onSubmit={onSubmit} className="search-bar">
         <label htmlFor="diagnosis-search" className="sr-only">Diagnosis</label>
         <input
           id="diagnosis-search"
-          className="flex-1 bg-transparent px-4 py-3.5 text-base font-medium text-ink-900 placeholder-ink-400 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent px-4 py-3.5 text-base font-medium text-ink-900 placeholder-ink-500 focus:outline-none"
           placeholder="e.g. type 2 diabetes with neuropathy"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -49,8 +50,18 @@ export function SearchBox() {
         </button>
       </form>
 
+      <p role="status" className="sr-only">
+        {loading
+          ? "Searching…"
+          : results
+            ? results.length === 0
+              ? "No matches found."
+              : `${results.length} ${results.length === 1 ? "match" : "matches"} found.`
+            : ""}
+      </p>
+
       {error && (
-        <div className="card !bg-red-50/80 text-red-700">
+        <div role="alert" className="card !bg-red-50/80 text-red-700">
           {error}
         </div>
       )}
@@ -60,30 +71,36 @@ export function SearchBox() {
       )}
 
       {results && results.length > 0 && (
-        <div className="card overflow-x-auto p-0">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b border-white/70 text-left text-xs font-semibold uppercase tracking-wider text-ink-500">
-              <tr>
-                <th className="px-5 py-3.5">Code</th>
-                <th className="px-5 py-3.5">Description</th>
-                <th className="px-5 py-3.5">Chapter</th>
-                <th className="px-5 py-3.5 text-right">Confidence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {results.map((m, i) => (
-                <tr key={m.id} className="border-t border-white/60 transition hover:bg-white/30">
-                  <td className="px-5 pb-4 pt-3"><KeycapCode code={m.code} index={i} /></td>
-                  <td className="px-5 py-3 font-semibold text-ink-900">{m.description}</td>
-                  <td className="px-5 py-3 text-ink-500">{m.chapter ?? "—"}</td>
-                  <td className="px-5 py-3 text-right">
-                    <LiquidConfidence value={m.confidence} className="ml-auto w-36" />
-                  </td>
+        <>
+          {/* The table needs about 640px, so narrower screens get stacked rows. */}
+          <div className="card overflow-hidden p-0 lg:hidden">
+            <MatchList matches={results} />
+          </div>
+          <div className="card hidden overflow-x-auto p-0 lg:block">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="border-b border-white/70 text-left text-xs font-semibold uppercase tracking-wider text-ink-500">
+                <tr>
+                  <th scope="col" className="px-5 py-3.5">Code</th>
+                  <th scope="col" className="px-5 py-3.5">Description</th>
+                  <th scope="col" className="px-5 py-3.5">Chapter</th>
+                  <th scope="col" className="px-5 py-3.5 text-right">Confidence</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {results.map((m, i) => (
+                  <tr key={m.id} className="border-t border-white/60 transition hover:bg-white/30">
+                    <td className="px-5 pb-4 pt-3"><KeycapCode code={m.code} index={i} /></td>
+                    <td className="px-5 py-3 font-semibold text-ink-900">{m.description}</td>
+                    <td className="px-5 py-3 text-ink-500">{m.chapter ?? "—"}</td>
+                    <td className="px-5 py-3 text-right">
+                      <LiquidConfidence value={m.confidence} className="ml-auto w-36" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
