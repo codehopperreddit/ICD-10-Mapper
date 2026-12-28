@@ -55,9 +55,30 @@ wrangler secret put ADMIN_TOKEN
 # 5. Local dev
 pnpm dev:web    # http://localhost:3000
 
-# 6. Deploy (single Pages project)
-pnpm deploy:web
+# 6. Deploy (Cloudflare does this on every merge; see below)
+pnpm build:web && pnpm deploy:checked
 ```
+
+## Checks and deploys
+
+```bash
+pnpm typecheck
+pnpm test           # unit tests, including searches on the full ICD-10-CM list
+pnpm build:web
+pnpm smoke:local    # starts the built site with a throwaway database and tests it
+```
+
+GitHub Actions runs all four on every pull request (`.github/workflows/ci.yml`).
+To test a site that is already running: `node scripts/smoke.mjs <url>`.
+
+A merge to `claude/icd-mapper-saas` makes Cloudflare run `pnpm build:web`, then
+the deploy command, which should be `pnpm deploy:checked`. It uploads the new
+version, tests it on its preview URL, sends traffic to it, tests it again, and
+rolls back if that fails (`scripts/deploy.mjs`). Database migrations are not
+applied automatically: apply them before merging code that needs them.
+
+`/api/health` answers 200 when search works and 503 when it doesn't. Point an
+uptime monitor at it.
 
 ## Usage limits
 
