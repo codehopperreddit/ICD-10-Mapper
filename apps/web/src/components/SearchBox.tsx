@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { IcdMatch, SearchResponse } from "@icd-mapper/shared";
 import { KeycapCode } from "./KeycapCode";
+import { PrivacyNote } from "./PrivacyNote";
 import { LiquidConfidence } from "./LiquidConfidence";
 
 export function SearchBox() {
@@ -48,6 +49,7 @@ export function SearchBox() {
           {loading ? "Searching…" : "Search"}
         </button>
       </form>
+      <PrivacyNote className="px-4" />
 
       {error && (
         <div className="card !bg-red-50/80 text-red-700">

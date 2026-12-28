@@ -1,4 +1,5 @@
 import { getEnv } from "@/lib/server/env";
+import { BULK_RETENTION } from "@/lib/server/bulk-retention";
 import { apiError } from "@/lib/server/respond";
 
 // No auth: the unguessable job ID is the capability.
@@ -9,10 +10,12 @@ export async function GET(
   const env = getEnv();
   const { jobId } = await params;
 
-  const job = await env.DB.prepare("SELECT r2_output_key FROM bulk_jobs WHERE id = ?1")
-    .bind(jobId)
+  const job = await env.DB.prepare(
+    "SELECT r2_output_key FROM bulk_jobs WHERE id = ?1 AND created_at > datetime('now', ?2)"
+  )
+    .bind(jobId, BULK_RETENTION)
     .first<{ r2_output_key: string | null }>();
-  if (!job?.r2_output_key) return apiError("not_found", "Output not ready", 404);
+  if (!job?.r2_output_key) return apiError("not_found", "Output not ready or expired", 404);
 
   const obj = await env.STORAGE.get(job.r2_output_key);
   if (!obj) return apiError("not_found", "Output expired", 404);
@@ -20,6 +23,7 @@ export async function GET(
   return new Response(obj.body as unknown as ReadableStream, {
     headers: {
       "Content-Type": "text/csv",
+      "Cache-Control": "no-store",
       "Content-Disposition": `attachment; filename="icd-mapper-${jobId}.csv"`,
     },
   });

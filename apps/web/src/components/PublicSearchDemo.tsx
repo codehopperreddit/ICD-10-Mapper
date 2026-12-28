@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { IcdMatch, SearchResponse } from "@icd-mapper/shared";
 import { KeycapCode } from "./KeycapCode";
+import { PrivacyNote } from "./PrivacyNote";
 import { LiquidConfidence } from "./LiquidConfidence";
 
 const EXAMPLES = [
@@ -77,6 +78,7 @@ export function PublicSearchDemo() {
           {loading ? "Searching…" : "Map to ICD-10"}
         </button>
       </form>
+      <PrivacyNote className="mt-3 px-4 text-center" />
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-ink-600">
         <span>Try:</span>

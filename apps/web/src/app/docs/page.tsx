@@ -105,7 +105,13 @@ export default function DocsPage() {
               Poll for status. When <code>status</code> is <code>completed</code>,
               the response includes a <code>downloadUrl</code>. The job ID is
               unguessable and acts as the access token — anyone you share it
-              with can download the result. Uploads are limited to 10,000 rows.
+              with can download the result. Uploads are limited to 10,000 rows,
+              100 columns and 10 MB.
+            </p>
+            <Endpoint method="DELETE" path="/api/bulk-map/{jobId}" />
+            <p>
+              Deletes the job and its result right away. Otherwise results expire
+              after 24 hours. The uploaded file itself is never stored.
             </p>
           </Section>
 
@@ -124,9 +130,11 @@ export default function DocsPage() {
               </thead>
               <tbody className="divide-y divide-white/70">
                 <ErrRow code="400" name="bad_request" when="Missing/invalid query parameters or CSV columns." />
-                <ErrRow code="404" name="not_found" when="Unknown route or job ID." />
-                <ErrRow code="413" name="bad_request" when="CSV upload exceeds 25 MB." />
+                <ErrRow code="404" name="not_found" when="Unknown route, or a job that was deleted or has expired." />
+                <ErrRow code="413" name="bad_request" when="CSV upload exceeds 10 MB." />
                 <ErrRow code="413" name="too_many_rows" when="CSV has more than 10,000 data rows." />
+                <ErrRow code="413" name="too_many_columns" when="CSV has more than 100 columns." />
+                <ErrRow code="413" name="row_too_long" when="A CSV row is over 100,000 characters, often an unclosed quote." />
                 <ErrRow code="429" name="rate_limited" when="Too many requests from your IP in the last minute." />
               </tbody>
             </table>
