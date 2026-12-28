@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function LandingPage() {
   const codeCount = (await getCodeCount(getEnv()))?.toLocaleString("en-US") ?? null;
   return (
-    <main className="min-h-screen overflow-x-hidden text-ink-900">
+    <main className="min-h-screen overflow-x-clip text-ink-900">
       <GlassNav />
       <Hero codeCount={codeCount} />
       <Stats codeCount={codeCount} />
@@ -227,7 +227,7 @@ function CodeExample() {
   return (
     <section className="mx-auto max-w-6xl px-6 py-24">
       <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-        <div>
+        <div className="min-w-0">
           <p className="eyebrow">For developers</p>
           <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">
             No API key. Predictable JSON.
@@ -236,7 +236,7 @@ function CodeExample() {
             Send a free-text query, get back ranked ICD-10-CM codes with confidence
             scores. No sign-up, no API key, no billing — just call the endpoint.
           </p>
-          <div className="mt-6 flex gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/docs" className="btn-primary">Read the API docs</Link>
             <Link href="/dashboard/search" className="btn-secondary">Try it in the browser</Link>
           </div>
@@ -252,7 +252,7 @@ function CodeExample() {
             </li>
           </ul>
         </div>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <CodeBlock label="Request" code={curl} />
           <CodeBlock label="Response" code={response} />
         </div>
@@ -274,7 +274,7 @@ function CodeBlock({ label, code }: { label: string; code: string }) {
           <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
         </div>
       </div>
-      <pre className="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-slate-100">
+      <pre tabIndex={0} className="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-slate-100">
         <code>{code}</code>
       </pre>
     </div>
@@ -329,7 +329,7 @@ function FreeForEveryone() {
 function FinalCta() {
   return (
     <section className="mx-auto max-w-6xl px-6 py-20">
-      <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 p-10 text-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_30px_60px_rgba(29,92,242,.3)] sm:p-16">
+      <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-brand-600 via-brand-600 to-brand-900 p-10 text-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_30px_60px_rgba(29,92,242,.3)] sm:p-16">
         <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:20px_20px]" />
         <div className="relative">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">

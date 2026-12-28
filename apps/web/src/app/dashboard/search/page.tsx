@@ -1,5 +1,6 @@
 import { SearchBox } from "@/components/SearchBox";
 
+export const metadata = { title: "Search ICD-10 codes — ICD Mapper" };
 
 export default function SearchPage() {
   return (

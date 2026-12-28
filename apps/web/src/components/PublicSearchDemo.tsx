@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import type { IcdMatch, SearchResponse } from "@icd-mapper/shared";
-import { KeycapCode } from "./KeycapCode";
-import { LiquidConfidence } from "./LiquidConfidence";
+import { MatchList } from "./MatchList";
 
 const EXAMPLES = [
   "type 2 diabetes with neuropathy",
@@ -55,13 +54,13 @@ export function PublicSearchDemo() {
     <div className="mx-auto w-full max-w-3xl">
       <form
         onSubmit={onSubmit}
-        className="glass flex w-full flex-col gap-2 rounded-[1.75rem] p-2 sm:flex-row sm:items-center"
+        className="search-bar"
       >
-        <label className="flex flex-1 items-center gap-3 px-4 text-ink-600">
+        <label className="flex min-w-0 flex-1 items-center gap-3 px-4 text-ink-600">
           <span className="sr-only">Diagnosis</span>
           <SearchIcon />
           <input
-            className="w-full bg-transparent py-3.5 text-base font-medium text-ink-900 placeholder-ink-400 focus:outline-none"
+            className="w-full min-w-0 bg-transparent py-3.5 text-base font-medium text-ink-900 placeholder-ink-500 focus:outline-none"
             placeholder="Describe a diagnosis, e.g. type 2 diabetes with neuropathy"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -95,6 +94,16 @@ export function PublicSearchDemo() {
         ))}
       </div>
 
+      <p role="status" className="sr-only">
+        {loading
+          ? "Searching…"
+          : results
+            ? results.length === 0
+              ? "No matches found."
+              : `${results.length} ${results.length === 1 ? "match" : "matches"} found.`
+            : ""}
+      </p>
+
       {(results || error || loading) && (
         <div className="glass mt-6 overflow-hidden rounded-[1.75rem] text-left">
           <div className="flex items-center justify-between border-b border-white/70 px-6 py-3.5 text-xs">
@@ -111,14 +120,14 @@ export function PublicSearchDemo() {
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="h-14 animate-pulse rounded-2xl bg-white/60"
+                  className="h-14 animate-pulse rounded-2xl motion-reduce:animate-none bg-white/60"
                 />
               ))}
             </div>
           )}
 
           {error && !loading && (
-            <div className="p-6 text-sm text-red-700">
+            <div role="alert" className="p-6 text-sm text-red-700">
               <p className="font-semibold">Couldn&apos;t complete the search</p>
               <p className="mt-1 text-red-600">{error}</p>
             </div>
@@ -131,25 +140,7 @@ export function PublicSearchDemo() {
           )}
 
           {!loading && !error && results && results.length > 0 && (
-            <ul className="divide-y divide-white/60">
-              {results.map((m, i) => (
-                <li
-                  key={m.id}
-                  className="flex flex-col gap-3 px-6 py-4 transition hover:bg-white/30 sm:flex-row sm:items-center sm:gap-6"
-                >
-                  <div className="shrink-0 pb-1">
-                    <KeycapCode code={m.code} index={i} />
-                  </div>
-                  <div className="flex-1 text-sm">
-                    <p className="font-semibold text-ink-900">{m.description}</p>
-                    {m.chapter && (
-                      <p className="mt-0.5 text-xs text-ink-500">{m.chapter}</p>
-                    )}
-                  </div>
-                  <LiquidConfidence value={m.confidence} className="sm:w-36" />
-                </li>
-              ))}
-            </ul>
+            <MatchList matches={results} />
           )}
         </div>
       )}
