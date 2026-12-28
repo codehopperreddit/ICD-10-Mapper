@@ -15,11 +15,15 @@ const SECTIONS = [
     body: "We don't save your searches. The server may keep recent results in memory for up to an hour so repeat searches are faster. Our request logs are set to leave out the search text.",
   },
   {
-    title: "CSV uploads",
-    body: "Your upload is processed in memory and is not saved. The result file, which includes your original columns, is saved so you can download it. The download stops working after 24 hours, and the file is deleted within about an hour after that. You can also delete it yourself as soon as you are done.",
+    title: "Bulk CSV page",
+    body: "Your file is read in your browser and is not uploaded. Only the text in the diagnosis column is sent to us, to look up codes, and we don't save it. The result is put together in your browser, so it is gone when you close the page.",
   },
   {
-    title: "Download links",
+    title: "CSV upload API",
+    body: "Your upload is processed in memory and is not saved. The result file, which includes your original columns, is saved so it can be downloaded. The download stops working after 24 hours, and the file is deleted within about an hour after that. You can also delete it as soon as you are done.",
+  },
+  {
+    title: "API download links",
     body: "There is no login, so anyone who has a job's link can download its result until it is deleted. Treat the link like a password.",
   },
   {

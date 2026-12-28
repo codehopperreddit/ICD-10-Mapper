@@ -3,6 +3,8 @@ import { getEnv } from "@/lib/server/env";
 import { BULK_RETENTION, deleteBulkJob } from "@/lib/server/bulk-retention";
 import { json, apiError } from "@/lib/server/respond";
 
+const STALLED_MS = 2 * 60 * 1000;
+
 // No auth: the unguessable job ID is the capability.
 export async function GET(
   req: Request,
@@ -19,6 +21,16 @@ export async function GET(
     .first<BulkJob>();
 
   if (!job) return apiError("not_found", "Job not found or expired", 404);
+
+  // Background work is cut off 30 seconds after the upload, and a job stopped
+  // that way can't mark itself as failed.
+  if (
+    (job.status === "queued" || job.status === "processing") &&
+    Date.now() - Date.parse(`${job.created_at.replace(" ", "T")}Z`) > STALLED_MS
+  ) {
+    job.status = "failed";
+    job.error = "The job was stopped before it finished. Please upload the file again.";
+  }
 
   const downloadUrl =
     job.status === "completed" && job.r2_output_key

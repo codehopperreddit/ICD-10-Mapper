@@ -98,9 +98,11 @@ export default function DocsPage() {
           <Section id="bulk" title="Bulk CSV mapping">
             <Endpoint method="POST" path="/api/bulk-map" />
             <p>
-              Upload a CSV (multipart/form-data, field name <code>file</code>)
-              containing a <code>diagnosis_text</code> column. Returns a job ID
-              you can poll.
+              Upload a CSV of up to 500 rows (multipart/form-data, field name{" "}
+              <code>file</code>) containing a <code>diagnosis_text</code>{" "}
+              column. Returns a job ID you can poll. For bigger files, use the{" "}
+              <a href="/dashboard/bulk" className="font-semibold text-brand-700 underline">Bulk page</a>{" "}
+              or send the diagnoses in batches to the lookup endpoint below.
             </p>
             <Code label="Request">{`curl -X POST "${API_URL}/api/bulk-map" \\
   -F "file=@diagnoses.csv"`}</Code>
@@ -108,7 +110,7 @@ export default function DocsPage() {
   "job": {
     "id": "abc123",
     "status": "queued",
-    "row_count": 4250,
+    "row_count": 425,
     "created_at": "2024-05-01T12:34:56Z"
   },
   "uploadInstructions": "Poll GET /api/bulk-map/abc123 for status."
@@ -118,7 +120,7 @@ export default function DocsPage() {
               Poll for status. When <code>status</code> is <code>completed</code>,
               the response includes a <code>downloadUrl</code>. The job ID is
               unguessable and acts as the access token — anyone you share it
-              with can download the result. Uploads are limited to 10,000 rows,
+              with can download the result. Uploads are limited to 500 rows,
               100 columns and 10 MB.
             </p>
             <Endpoint method="DELETE" path="/api/bulk-map/{jobId}" />
@@ -134,8 +136,26 @@ export default function DocsPage() {
               <code>icd10_hcc_v28</code>, <code>icd10_hcc_esrd_v21</code>,{" "}
               <code>icd10_hcc_esrd_v24</code> and <code>icd10_rxhcc_v08</code>.
               Several categories in one model are separated by{" "}
-              <code>;</code>.
+              <code>;</code>. If your file already has a column with one of
+              these names, it is kept and ours gets a number, such as{" "}
+              <code>icd10_code_2</code>. Rows with more cells than the header
+              are left without a code.
             </p>
+            <Endpoint method="POST" path="/api/bulk-map/lookup" />
+            <p>
+              The best match for each of up to 25 diagnoses, in the same order,
+              or <code>null</code> where nothing matched. Each text can be up to
+              500 characters. Nothing is stored.
+            </p>
+            <Code label="Request">{`curl -X POST "${API_URL}/api/bulk-map/lookup" \\
+  -H "Content-Type: application/json" \\
+  -d '{"texts": ["asthma", "type 2 diabetes"]}'`}</Code>
+            <Code label="Response 200">{`{
+  "results": [
+    { "code": "J45.909", "description": "Unspecified asthma, uncomplicated", "confidence": 0.85, ... },
+    { "code": "E11.9", ... }
+  ]
+}`}</Code>
           </Section>
 
           <Section id="errors" title="Errors">
@@ -156,9 +176,11 @@ export default function DocsPage() {
                   <ErrRow code="400" name="bad_request" when="Missing/invalid query parameters or CSV columns." />
                   <ErrRow code="404" name="not_found" when="Unknown route, or a job that was deleted or has expired." />
                   <ErrRow code="413" name="bad_request" when="CSV upload exceeds 10 MB." />
-                  <ErrRow code="413" name="too_many_rows" when="CSV has more than 10,000 data rows." />
+                  <ErrRow code="413" name="too_many_rows" when="CSV has more than 500 data rows." />
                   <ErrRow code="413" name="too_many_columns" when="CSV has more than 100 columns." />
-                  <ErrRow code="413" name="row_too_long" when="A CSV row is over 100,000 characters, often an unclosed quote." />
+                  <ErrRow code="413" name="row_too_long" when="A CSV row is over 100,000 characters." />
+                  <ErrRow code="400" name="unclosed_quote" when="A CSV cell starts with a quote that is never closed." />
+                  <ErrRow code="503" name="daily_limit" when="Bulk mapping has used its share of the database for today. Resets at midnight UTC." />
                   <ErrRow code="429" name="rate_limited" when="Too many requests from your IP in the last minute." />
                 </tbody>
               </table>
@@ -167,7 +189,8 @@ export default function DocsPage() {
 
           <Section id="rate-limits" title="Rate limits">
             <p>
-              There are no daily quotas. To keep the service fast and free for
+              There are no daily quotas per user, but bulk mapping as a whole pauses until
+              midnight UTC if it uses up its share of our database. To keep the service fast and free for
               everyone, requests are only throttled per IP when they arrive in
               abusive bursts:
             </p>
@@ -187,6 +210,10 @@ export default function DocsPage() {
                   <tr>
                     <td className="py-2 pr-4 font-mono text-ink-900">POST /api/bulk-map</td>
                     <td className="py-2 text-ink-600">10 uploads / minute</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-4 font-mono text-ink-900">POST /api/bulk-map/lookup</td>
+                    <td className="py-2 text-ink-600">240 requests / minute</td>
                   </tr>
                 </tbody>
               </table>

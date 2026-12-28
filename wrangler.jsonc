@@ -41,6 +41,13 @@
       "name": "BULK_RATE_LIMITER",
       "namespace_id": "1002",
       "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      // POST /api/bulk-map/lookup: 240 batches of 25 diagnoses per minute per
+      // IP, so a 10,000-row file takes about two minutes.
+      "name": "BULK_LOOKUP_RATE_LIMITER",
+      "namespace_id": "1004",
+      "simple": { "limit": 240, "period": 60 }
     }
   ],
   "d1_databases": [

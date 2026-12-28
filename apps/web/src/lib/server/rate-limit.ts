@@ -10,7 +10,7 @@ import { apiError } from "./respond";
  * so this adds no KV/D1 writes per request. When a binding is missing (e.g. a
  * local dev setup without it) the check fails open.
  */
-export type LimitScope = "search" | "bulk";
+export type LimitScope = "search" | "bulk" | "bulk-lookup";
 
 /** Must match the `simple.period` values configured in wrangler.jsonc. */
 const PERIOD_SECONDS = 60;
@@ -29,8 +29,12 @@ export async function enforceRateLimit(
   req: Request,
   scope: LimitScope
 ): Promise<Response | null> {
-  const limiter: RateLimiter | undefined =
-    scope === "search" ? env.SEARCH_RATE_LIMITER : env.BULK_RATE_LIMITER;
+  const limiters: Record<LimitScope, RateLimiter | undefined> = {
+    search: env.SEARCH_RATE_LIMITER,
+    bulk: env.BULK_RATE_LIMITER,
+    "bulk-lookup": env.BULK_LOOKUP_RATE_LIMITER,
+  };
+  const limiter = limiters[scope];
   if (!limiter) return null;
 
   try {
