@@ -232,18 +232,28 @@ interface FtsRow extends CodeRow {
   marked: string;
 }
 
+/**
+ * Rank inside the full-text index and join only the winners. Joining every
+ * match first reads about three rows per match, which adds up fast against
+ * D1's daily read limit. The inner limit leaves room for equal ranks, where
+ * the shorter description goes first.
+ */
 async function runFts(db: D1Database, match: string): Promise<FtsRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.code, c.description, c.category, c.chapter,
-              highlight(icd10_fts, 0, ?3, ?4) AS marked
-       FROM icd10_fts
-       JOIN icd10_codes c ON c.id = icd10_fts.rowid
-       WHERE icd10_fts MATCH ?1
-       ORDER BY bm25(icd10_fts), length(c.description)
-       LIMIT ?2`
+      `SELECT c.id, c.code, c.description, c.category, c.chapter, f.marked
+       FROM (
+         SELECT rowid AS id, rank AS r, highlight(icd10_fts, 0, ?2, ?3) AS marked
+         FROM icd10_fts
+         WHERE icd10_fts MATCH ?1
+         ORDER BY rank
+         LIMIT 50
+       ) f
+       JOIN icd10_codes c ON c.id = f.id
+       ORDER BY f.r, length(c.description)
+       LIMIT ?4`
     )
-    .bind(match, CANDIDATES, MARK_START, MARK_END)
+    .bind(match, MARK_START, MARK_END, CANDIDATES)
     .all<FtsRow>();
   return results ?? [];
 }
