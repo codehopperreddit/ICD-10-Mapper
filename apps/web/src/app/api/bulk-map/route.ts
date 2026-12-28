@@ -4,6 +4,7 @@ import { getEnv, getExecutionCtx } from "@/lib/server/env";
 import type { Env } from "@/lib/server/env";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { parseCsv, toCsv } from "@/lib/server/csv";
+import { HCC_CSV_HEADERS, hccCsvCells } from "@/lib/server/hcc";
 import { searchIcd } from "@/lib/server/search";
 import { inputKey, outputKey } from "@/lib/server/r2";
 import { json, apiError } from "@/lib/server/respond";
@@ -93,7 +94,7 @@ async function processBulkJob(env: Env, jobId: string): Promise<void> {
     for (const row of rows) {
       const input = (row[DIAGNOSIS_COLUMN] ?? "").trim();
       if (!input) {
-        outRows.push({ ...row, icd10_code: "", icd10_description: "", confidence: "" });
+        outRows.push({ ...row, icd10_code: "", icd10_description: "", confidence: "", ...hccCsvCells(undefined) });
         continue;
       }
       const matches = await searchIcd(env.DB, input, 1);
@@ -103,6 +104,7 @@ async function processBulkJob(env: Env, jobId: string): Promise<void> {
         icd10_code: top?.code ?? "",
         icd10_description: top?.description ?? "",
         confidence: top ? top.confidence.toFixed(4) : "",
+        ...hccCsvCells(top),
       });
     }
 
@@ -111,6 +113,7 @@ async function processBulkJob(env: Env, jobId: string): Promise<void> {
       "icd10_code",
       "icd10_description",
       "confidence",
+      ...HCC_CSV_HEADERS,
     ]);
     const outCsv = toCsv(outHeaders, outRows);
     const outKey = outputKey(jobId);

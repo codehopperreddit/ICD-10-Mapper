@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { IcdMatch } from "@icd-mapper/shared";
+import { hccJsonSql, parseHccJson } from "./hcc";
 import {
   CAPS_ONLY,
   GENERIC_WORDS,
@@ -194,6 +195,8 @@ interface CodeRow {
   description: string;
   category: string | null;
   chapter: string | null;
+  /** JSON from hccJsonSql. */
+  hcc: string;
 }
 
 interface FtsRow extends CodeRow {
@@ -203,12 +206,17 @@ interface FtsRow extends CodeRow {
 async function runFts(db: D1Database, match: string, limit: number): Promise<FtsRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.code, c.description, c.category, c.chapter, bm25(icd10_fts) AS rank
-       FROM icd10_fts
-       JOIN icd10_codes c ON c.id = icd10_fts.rowid
-       WHERE icd10_fts MATCH ?1
-       ORDER BY rank, length(c.description)
-       LIMIT ?2`
+      // HCCs are looked up outside the LIMIT, so only for the rows returned.
+      `SELECT r.*, ${hccJsonSql("r.id")} AS hcc
+       FROM (
+         SELECT c.id, c.code, c.description, c.category, c.chapter, bm25(icd10_fts) AS rank
+         FROM icd10_fts
+         JOIN icd10_codes c ON c.id = icd10_fts.rowid
+         WHERE icd10_fts MATCH ?1
+         ORDER BY rank, length(c.description)
+         LIMIT ?2
+       ) r
+       ORDER BY r.rank, length(r.description)`
     )
     .bind(match, limit)
     .all<FtsRow>();
@@ -227,6 +235,7 @@ function toMatches(rows: FtsRow[], scale: number): IcdMatch[] {
       description: r.description,
       category: r.category,
       chapter: r.chapter,
+      hcc: parseHccJson(r.hcc),
       confidence: Number((ratio * scale).toFixed(4)),
     };
   });
@@ -236,16 +245,21 @@ async function searchByCode(db: D1Database, prefix: string, limit: number): Prom
   // Range scan on the UNIQUE(code) index: every code starting with `prefix`.
   const { results } = await db
     .prepare(
-      `SELECT id, code, description, category, chapter
-       FROM icd10_codes
-       WHERE code >= ?1 AND code < ?2
-       ORDER BY length(code), code
-       LIMIT ?3`
+      `SELECT r.*, ${hccJsonSql("r.id")} AS hcc
+       FROM (
+         SELECT id, code, description, category, chapter
+         FROM icd10_codes
+         WHERE code >= ?1 AND code < ?2
+         ORDER BY length(code), code
+         LIMIT ?3
+       ) r
+       ORDER BY length(r.code), r.code`
     )
     .bind(prefix, `${prefix}~`, limit)
     .all<CodeRow>();
   return (results ?? []).map((r) => ({
     ...r,
+    hcc: parseHccJson(r.hcc),
     confidence: r.code === prefix ? 1 : 0.9,
   }));
 }

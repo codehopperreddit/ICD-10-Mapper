@@ -66,11 +66,23 @@ export default function DocsPage() {
       "description": "Type 2 diabetes mellitus with diabetic neuropathy, unspecified",
       "category": "E11",
       "chapter": "Endocrine, nutritional and metabolic diseases",
-      "confidence": 1.0
+      "confidence": 1.0,
+      "hcc": {
+        "v24": [18],
+        "v28": [37],
+        "esrd_v21": [18, 75],
+        "esrd_v24": [18],
+        "rxhcc_v08": [30]
+      }
     }
   ],
   "cached": false
 }`}</Code>
+            <p>
+              <code>hcc</code> lists the CMS-HCC (V24, V28), ESRD and RxHCC
+              risk-adjustment categories of the code. An empty list means the
+              code has no category in that model.
+            </p>
           </Section>
 
           <Section id="public-search" title="Public search (alias)">
@@ -106,6 +118,16 @@ export default function DocsPage() {
               the response includes a <code>downloadUrl</code>. The job ID is
               unguessable and acts as the access token — anyone you share it
               with can download the result. Uploads are limited to 10,000 rows.
+            </p>
+            <p>
+              The output CSV adds <code>icd10_code</code>,{" "}
+              <code>icd10_description</code>, <code>confidence</code>,{" "}
+              <code>icd10_has_hcc</code> (yes or no, blank when no code was
+              found) and one column per model: <code>icd10_hcc_v24</code>,{" "}
+              <code>icd10_hcc_v28</code>, <code>icd10_hcc_esrd_v21</code>,{" "}
+              <code>icd10_hcc_esrd_v24</code> and <code>icd10_rxhcc_v08</code>.
+              Several categories in one model are separated by{" "}
+              <code>;</code>.
             </p>
           </Section>
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { IcdMatch, SearchResponse } from "@icd-mapper/shared";
+import { HccBadges } from "./HccBadges";
 import { KeycapCode } from "./KeycapCode";
 import { LiquidConfidence } from "./LiquidConfidence";
 
@@ -145,6 +146,7 @@ export function PublicSearchDemo() {
                     {m.chapter && (
                       <p className="mt-0.5 text-xs text-ink-500">{m.chapter}</p>
                     )}
+                    <HccBadges hcc={m.hcc} />
                   </div>
                   <LiquidConfidence value={m.confidence} className="sm:w-36" />
                 </li>
