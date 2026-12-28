@@ -17,6 +17,8 @@
   },
   // Searches are sent as ?q=<diagnosis text>, so keep query strings out of the logs.
   "observability": { "enabled": true, "redact_query_string": true },
+  // Deployment ID, so cached pages never outlive the deploy that made them.
+  "version_metadata": { "binding": "VERSION" },
   // Hourly: delete bulk results older than 24 hours (apps/web/worker.ts).
   "triggers": { "crons": ["23 * * * *"] },
   "vars": {

@@ -1,6 +1,10 @@
 import { SearchBox } from "@/components/SearchBox";
 
-export const metadata = { title: "Search ICD-10 codes — ICD Mapper" };
+export const metadata = {
+  title: "Search ICD-10 codes — ICD Mapper",
+  description:
+    "Type a diagnosis in plain words and get matching ICD-10-CM codes with confidence scores and HCC categories. Free, no sign-up.",
+};
 
 export default function SearchPage() {
   return (

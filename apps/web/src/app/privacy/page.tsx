@@ -24,7 +24,7 @@ const SECTIONS = [
   },
   {
     title: "Logs and other services",
-    body: "The site runs on Cloudflare. Request logs, which can include your IP address and browser type, are kept for up to 7 days. Your IP address is also used to limit abusive traffic. Fonts are loaded from Google, so Google receives your IP address when you open a page.",
+    body: "The site runs on Cloudflare. Request logs, which can include your IP address and browser type, are kept for up to 7 days. Your IP address is also used to limit abusive traffic.",
   },
 ];
 

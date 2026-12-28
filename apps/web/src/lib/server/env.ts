@@ -22,6 +22,9 @@ export interface Env {
   SEARCH_RATE_LIMITER?: RateLimiter;
   BULK_RATE_LIMITER?: RateLimiter;
 
+  /** Current deployment, used to key cached pages. */
+  VERSION?: { id: string };
+
   // Vars
   INGEST_R2_PREFIX?: string;
 
