@@ -10,7 +10,7 @@ import { apiError } from "./respond";
  * so this adds no KV/D1 writes per request. When a binding is missing (e.g. a
  * local dev setup without it) the check fails open.
  */
-export type LimitScope = "search" | "bulk";
+export type LimitScope = "search" | "bulk" | "job";
 
 /** Must match the `simple.period` values configured in wrangler.jsonc. */
 const PERIOD_SECONDS = 60;
@@ -23,18 +23,38 @@ export function clientIp(req: Request): string {
   );
 }
 
+/**
+ * One IPv6 customer usually holds a whole /64 (2^64 addresses), so count the
+ * /64 rather than the single address. IPv4 is returned unchanged.
+ */
+export function rateLimitKey(ip: string): string {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const start = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const groups =
+    tail === undefined
+      ? start
+      : [...start, ...Array<string>(Math.max(0, 8 - start.length - end.length)).fill("0"), ...end];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
 /** Returns a 429 response when the caller is over the limit, otherwise null. */
 export async function enforceRateLimit(
   env: Env,
   req: Request,
   scope: LimitScope
 ): Promise<Response | null> {
-  const limiter: RateLimiter | undefined =
-    scope === "search" ? env.SEARCH_RATE_LIMITER : env.BULK_RATE_LIMITER;
+  const limiters: Record<LimitScope, RateLimiter | undefined> = {
+    search: env.SEARCH_RATE_LIMITER,
+    bulk: env.BULK_RATE_LIMITER,
+    job: env.JOB_RATE_LIMITER,
+  };
+  const limiter = limiters[scope];
   if (!limiter) return null;
 
   try {
-    const { success } = await limiter.limit({ key: `${scope}:${clientIp(req)}` });
+    const { success } = await limiter.limit({ key: `${scope}:${rateLimitKey(clientIp(req))}` });
     if (success) return null;
   } catch {
     // Never block real traffic because the limiter itself failed.

@@ -41,6 +41,13 @@
       "name": "BULK_RATE_LIMITER",
       "namespace_id": "1002",
       "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      // Bulk job status, download and delete: 240 per minute per IP. The page
+      // polls every 2 seconds, so this allows several jobs at once.
+      "name": "JOB_RATE_LIMITER",
+      "namespace_id": "1003",
+      "simple": { "limit": 240, "period": 60 }
     }
   ],
   "d1_databases": [

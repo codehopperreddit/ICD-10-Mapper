@@ -68,6 +68,7 @@ Everything is free and needs no account. Per-IP burst limits (configured under
 | --------------------------------- | ----------------------- |
 | `/api/search`, `/api/public/search` | 120 requests / minute |
 | `POST /api/bulk-map`              | 10 uploads / minute     |
+| `/api/bulk-map/{jobId}` (status, download, delete) | 240 requests / minute |
 
 Bulk CSVs are capped at 10,000 rows, 100 columns and 10 MB per upload. Uploads
 are never stored; results are deleted after 24 hours by an hourly cron

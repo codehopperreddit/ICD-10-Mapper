@@ -20,12 +20,8 @@ export async function GET(req: Request): Promise<Response> {
     20,
     Math.max(1, Math.floor(Number(url.searchParams.get("limit") ?? "5")) || 5)
   );
-  const valid = q.length > 0 && q.length <= 200;
 
-  // Start the search while the rate limiter decides, instead of after it.
-  const searching = valid ? searchIcdCached(env.DB, q, limit) : null;
-  searching?.catch(() => undefined); // no unhandled rejection if we return early
-
+  // Check the limit before touching D1, so blocked requests cost no row reads.
   const limited = await enforceRateLimit(env, req, "search");
   if (limited) return limited;
 
@@ -33,7 +29,7 @@ export async function GET(req: Request): Promise<Response> {
   if (q.length > 200) return apiError("bad_request", "Query too long (max 200 chars).", 400);
 
   try {
-    const { matches, cached } = await searching!;
+    const { matches, cached } = await searchIcdCached(env.DB, q, limit);
     return json({ query: q, matches, cached });
   } catch (err) {
     console.error("search failed", err);
