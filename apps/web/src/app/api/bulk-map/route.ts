@@ -3,30 +3,62 @@ import type { BulkJob, CreateBulkJobResponse } from "@icd-mapper/shared";
 import { getEnv, getExecutionCtx } from "@/lib/server/env";
 import type { Env } from "@/lib/server/env";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { parseCsv, toCsv } from "@/lib/server/csv";
+import { CsvLimitError, csvHeader, csvLine, parseRow, readCsv } from "@/lib/server/csv";
 import { HCC_CSV_HEADERS, hccCsvCells } from "@/lib/server/hcc";
 import { searchIcd } from "@/lib/server/search";
-import { inputKey, outputKey } from "@/lib/server/r2";
+import { outputKey } from "@/lib/server/r2";
 import { json, apiError } from "@/lib/server/respond";
 
 
 const DIAGNOSIS_COLUMN = "diagnosis_text";
 const MAX_BULK_ROWS = 10_000;
+const MAX_BULK_COLUMNS = 100;
+const MAX_ROW_CHARS = 100_000;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+// Room for the multipart wrapper around the file.
+const MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024;
 
 export async function POST(req: Request): Promise<Response> {
   const env = getEnv();
   const limited = await enforceRateLimit(env, req, "bulk");
   if (limited) return limited;
 
+  // Reject oversized bodies before buffering them in memory.
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
+    return apiError("bad_request", "File exceeds 10 MB limit", 413);
+  }
+
   const form = await req.formData().catch(() => null);
   if (!form) return apiError("bad_request", "Expected multipart/form-data", 400);
   const file = form.get("file");
   if (!(file instanceof File)) return apiError("bad_request", "Missing 'file' field", 400);
   if (file.size === 0) return apiError("bad_request", "Empty file", 400);
-  if (file.size > 25 * 1024 * 1024) return apiError("bad_request", "File exceeds 25 MB limit", 413);
+  if (file.size > MAX_FILE_BYTES) return apiError("bad_request", "File exceeds 10 MB limit", 413);
 
-  const text = await file.text();
-  const { headers, rows } = parseCsv(text);
+  let headers: string[];
+  let lines: string[];
+  try {
+    ({ headers, lines } = readCsv(await file.text(), {
+      maxRows: MAX_BULK_ROWS,
+      maxColumns: MAX_BULK_COLUMNS,
+      maxRowLength: MAX_ROW_CHARS,
+    }));
+  } catch (err) {
+    if (!(err instanceof CsvLimitError)) throw err;
+    const messages = {
+      columns: ["too_many_columns", `Max ${MAX_BULK_COLUMNS} columns per upload. Remove the columns you don't need.`],
+      rows: [
+        "too_many_rows",
+        `Max ${MAX_BULK_ROWS.toLocaleString("en-US")} rows per upload. Split the file and upload it in parts.`,
+      ],
+      rowLength: [
+        "row_too_long",
+        `A row is longer than ${MAX_ROW_CHARS.toLocaleString("en-US")} characters. Check the file for an unclosed quote (").`,
+      ],
+    } as const;
+    const [code, message] = messages[err.limit];
+    return apiError(code, message, 413);
+  }
   if (!headers.includes(DIAGNOSIS_COLUMN)) {
     return apiError(
       "bad_request",
@@ -34,40 +66,29 @@ export async function POST(req: Request): Promise<Response> {
       400
     );
   }
-  if (rows.length === 0) return apiError("bad_request", "CSV has no data rows", 400);
-  if (rows.length > MAX_BULK_ROWS) {
-    return apiError(
-      "too_many_rows",
-      `Max ${MAX_BULK_ROWS.toLocaleString("en-US")} rows per upload. Split the file and upload it in parts.`,
-      413
-    );
-  }
+  if (lines.length === 0) return apiError("bad_request", "CSV has no data rows", 400);
 
   // The job ID is unguessable (nanoid, ~95 bits) and acts as the access token
   // for the status and download endpoints.
   const jobId = nanoid(16);
-  const inKey = inputKey(jobId);
 
-  await env.STORAGE.put(inKey, text, {
-    httpMetadata: { contentType: "text/csv" },
-    customMetadata: { originalName: file.name },
-  });
-
+  // The upload itself is never stored: it may hold patient details. Only the
+  // result is, until it expires (see bulk-retention.ts). r2_input_key is a
+  // leftover NOT NULL column.
   await env.DB.prepare(
     `INSERT INTO bulk_jobs (id, r2_input_key, status, row_count)
-     VALUES (?1, ?2, 'queued', ?3)`
+     VALUES (?1, '', 'queued', ?2)`
   )
-    .bind(jobId, inKey, rows.length)
+    .bind(jobId, lines.length)
     .run();
 
-  getExecutionCtx().waitUntil(processBulkJob(env, jobId));
+  getExecutionCtx().waitUntil(processBulkJob(env, jobId, headers, lines));
 
   const job: BulkJob = {
     id: jobId,
-    r2_input_key: inKey,
     r2_output_key: null,
     status: "queued",
-    row_count: rows.length,
+    row_count: lines.length,
     error: null,
     created_at: new Date().toISOString(),
     completed_at: null,
@@ -78,54 +99,48 @@ export async function POST(req: Request): Promise<Response> {
   );
 }
 
-async function processBulkJob(env: Env, jobId: string): Promise<void> {
+async function processBulkJob(
+  env: Env,
+  jobId: string,
+  headers: string[],
+  lines: string[]
+): Promise<void> {
   await env.DB.prepare("UPDATE bulk_jobs SET status = 'processing' WHERE id = ?1")
     .bind(jobId)
     .run();
 
   try {
-    const inKey = inputKey(jobId);
-    const obj = await env.STORAGE.get(inKey);
-    if (!obj) throw new Error(`Input not found: ${inKey}`);
-    const text = await obj.text();
-    const { rows } = parseCsv(text);
-
-    const outRows: Array<Record<string, string>> = [];
-    for (const row of rows) {
-      const input = (row[DIAGNOSIS_COLUMN] ?? "").trim();
-      if (!input) {
-        outRows.push({ ...row, icd10_code: "", icd10_description: "", confidence: "", ...hccCsvCells(undefined) });
-        continue;
-      }
-      const matches = await searchIcd(env.DB, input, 1);
-      const top = matches[0];
-      outRows.push({
-        ...row,
-        icd10_code: top?.code ?? "",
-        icd10_description: top?.description ?? "",
-        confidence: top ? top.confidence.toFixed(4) : "",
-        ...hccCsvCells(top),
-      });
-    }
-
     const outHeaders = unique([
-      ...Object.keys(rows[0] ?? {}),
+      ...headers,
       "icd10_code",
       "icd10_description",
       "confidence",
       ...HCC_CSV_HEADERS,
     ]);
-    const outCsv = toCsv(outHeaders, outRows);
-    const outKey = outputKey(jobId);
-    await env.STORAGE.put(outKey, outCsv, { httpMetadata: { contentType: "text/csv" } });
+    const out = [csvHeader(outHeaders)];
+    for (const line of lines) {
+      const row = parseRow(line, headers);
+      const input = (row[DIAGNOSIS_COLUMN] ?? "").trim();
+      const top = input ? (await searchIcd(env.DB, input, 1))[0] : undefined;
+      row.icd10_code = top?.code ?? "";
+      row.icd10_description = top?.description ?? "";
+      row.confidence = top ? top.confidence.toFixed(4) : "";
+      Object.assign(row, hccCsvCells(top));
+      out.push(csvLine(outHeaders, row));
+    }
 
-    await env.DB.prepare(
+    const outKey = outputKey(jobId);
+    await env.STORAGE.put(outKey, out.join("\n") + "\n", { httpMetadata: { contentType: "text/csv" } });
+
+    const { meta } = await env.DB.prepare(
       `UPDATE bulk_jobs
        SET status = 'completed', r2_output_key = ?1, completed_at = datetime('now')
        WHERE id = ?2`
     )
       .bind(outKey, jobId)
       .run();
+    // The job was deleted while it was still running.
+    if (meta.changes === 0) await env.STORAGE.delete(outKey);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await env.DB.prepare(

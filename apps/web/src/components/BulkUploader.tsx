@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { BulkJob, BulkJobResponse, CreateBulkJobResponse } from "@icd-mapper/shared";
+import { PrivacyNote } from "./PrivacyNote";
 
-type Status = "idle" | "uploading" | "polling" | "done" | "error";
+type Status = "idle" | "uploading" | "polling" | "done" | "deleted" | "error";
 
 export function BulkUploader() {
   const [status, setStatus] = useState<Status>("idle");
   const [job, setJob] = useState<BulkJob | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function onUpload(file: File) {
@@ -30,6 +32,24 @@ export function BulkUploader() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
       setStatus("error");
+    }
+  }
+
+  async function onDelete() {
+    if (!job) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/bulk-map/${job.id}`, { method: "DELETE" });
+      // 404 means it is already gone, which is what was asked for.
+      if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+      setJob(null);
+      setDownloadUrl(null);
+      setStatus("deleted");
+    } catch {
+      setError("Couldn't delete the file. Please try again.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -84,6 +104,9 @@ export function BulkUploader() {
         <div>
           <p className="text-lg font-bold text-ink-900">Map a whole CSV at once</p>
           <p className="mt-1 text-sm text-ink-600">Up to 10,000 rows. You&apos;ll get the same file back with codes added.</p>
+          <PrivacyNote className="mx-auto mt-3 max-w-md">
+            We don&apos;t keep your upload, and the result is deleted after 24 hours.
+          </PrivacyNote>
         </div>
         <input
           ref={inputRef}
@@ -92,6 +115,7 @@ export function BulkUploader() {
           className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];
+            e.target.value = ""; // so the same file can be chosen again
             if (file) void onUpload(file);
           }}
         />
@@ -121,14 +145,19 @@ export function BulkUploader() {
       {status === "done" && downloadUrl && (
         <div className="card !bg-emerald-50/70">
           <p className="font-semibold text-emerald-800">Done! Your mapped CSV is ready.</p>
-          <a
-            href={downloadUrl}
-            className="btn-primary mt-3"
-            download={`icd-mapper-${job?.id}.csv`}
-          >
-            Download CSV
-          </a>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <a href={downloadUrl} className="btn-primary" download={`icd-mapper-${job?.id}.csv`}>
+              Download CSV
+            </a>
+            <button type="button" className="btn-secondary" disabled={deleting} onClick={() => void onDelete()}>
+              {deleting ? "Deleting…" : "Delete now"}
+            </button>
+          </div>
         </div>
+      )}
+
+      {status === "deleted" && (
+        <div className="card text-ink-600" role="status">Your file has been deleted.</div>
       )}
     </div>
   );

@@ -21,6 +21,6 @@
       "@icd-mapper/shared/*": ["../../packages/shared/src/*"]
     }
   },
-  "include": ["next-env.d.ts", "src/**/*", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "src/**/*", "worker.ts", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]
 }
