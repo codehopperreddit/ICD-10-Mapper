@@ -1,6 +1,10 @@
 import { BulkUploader } from "@/components/BulkUploader";
 
-export const metadata = { title: "Bulk CSV mapping — ICD Mapper" };
+export const metadata = {
+  title: "Bulk CSV mapping — ICD Mapper",
+  description:
+    "Choose a CSV of diagnoses and download it with ICD-10-CM codes, descriptions, confidence scores and HCC categories added. Free, no sign-up.",
+};
 
 export default function BulkPage() {
   return (
