@@ -127,6 +127,8 @@ export default function DocsPage() {
             <p>
               Deletes the job and its result right away. Otherwise results expire
               after 24 hours. The uploaded file itself is never stored.
+              In the result, cells that a spreadsheet would run as a formula
+              start with an apostrophe.
             </p>
             <p>
               The output CSV adds <code>icd10_code</code>,{" "}
@@ -214,6 +216,10 @@ export default function DocsPage() {
                   <tr>
                     <td className="py-2 pr-4 font-mono text-ink-900">POST /api/bulk-map/lookup</td>
                     <td className="py-2 text-ink-600">240 requests / minute</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-4 font-mono text-ink-900">/api/bulk-map/&#123;jobId&#125;, /download</td>
+                    <td className="py-2 text-ink-600">240 requests / minute (shared)</td>
                   </tr>
                 </tbody>
               </table>

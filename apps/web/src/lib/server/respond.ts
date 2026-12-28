@@ -1,7 +1,8 @@
 export function json(data: unknown, status = 200, headers?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", ...(headers ?? {}) },
+    // Responses can echo clinical text, so nothing along the way should keep them.
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...(headers ?? {}) },
   });
 }
 
