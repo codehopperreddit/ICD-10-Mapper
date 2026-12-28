@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { SiteMenu } from "@/components/SiteMenu";
 import { DashNavLink } from "./DashNavLink";
+import { DashTab } from "./DashTab";
 
 
 const NAV = [
@@ -10,10 +12,10 @@ const NAV = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col gap-4 p-4 text-ink-900 sm:flex-row sm:p-5">
-      <aside className="glass hidden w-64 shrink-0 flex-col gap-8 self-start rounded-3xl p-5 sm:sticky sm:top-5 sm:flex">
+    <div className="flex min-h-screen flex-col gap-4 p-4 text-ink-900 md:flex-row md:p-5">
+      <aside className="glass hidden w-64 shrink-0 flex-col gap-8 self-start rounded-3xl p-5 md:sticky md:top-5 md:flex">
         <Logo />
-        <nav className="flex flex-col gap-1 text-sm">
+        <nav aria-label="App" className="flex flex-col gap-1 text-sm">
           {NAV.map((n) => (
             <DashNavLink key={n.href} href={n.href} icon={<n.icon />}>
               {n.label}
@@ -30,26 +32,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="glass sticky top-4 z-30 flex items-center justify-between gap-3 rounded-full py-2 pl-4 pr-2 sm:top-5">
-          <div className="sm:hidden">
+        <header className="glass-bar sticky top-4 z-30 flex items-center justify-between gap-3 rounded-full py-2 pl-4 pr-2 md:top-5">
+          <div className="md:hidden">
             <Logo size="sm" />
           </div>
-          <span className="hidden items-center gap-2 text-sm font-semibold text-ink-600 sm:inline-flex">
+          <span className="hidden items-center gap-2 text-sm font-semibold text-ink-600 md:inline-flex">
             <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,.18)]" />
             Free · no sign-up required
           </span>
-          <Link href="/docs" className="btn-secondary">API docs</Link>
+          <Link href="/docs" className="btn-secondary hidden lg:inline-flex">API docs</Link>
+          <SiteMenu />
         </header>
 
-        <nav className="mt-3 flex gap-2 overflow-x-auto text-sm sm:hidden">
+        <nav aria-label="App" className="mt-3 flex flex-wrap gap-2 md:hidden">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="chip whitespace-nowrap text-sm">
+            <DashTab key={n.href} href={n.href}>
               {n.label}
-            </Link>
+            </DashTab>
           ))}
         </nav>
 
-        <div className="mx-auto max-w-5xl px-1 py-8 sm:px-4">{children}</div>
+        <main className="mx-auto max-w-5xl px-1 py-8 sm:px-4">{children}</main>
       </div>
     </div>
   );

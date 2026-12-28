@@ -88,6 +88,15 @@ export function BulkUploader() {
 
   return (
     <div className="space-y-4">
+      <p role="status" className="sr-only">
+        {status === "uploading"
+          ? "Uploading…"
+          : status === "polling"
+            ? "Upload received. Processing your CSV…"
+            : status === "done"
+              ? "Done. Your mapped CSV is ready to download."
+              : ""}
+      </p>
       <div className="card flex flex-col items-center gap-4 border-2 !border-dashed !border-brand-500/40 py-10 text-center">
         <span className="keycap keycap-sun h-14 w-14 !min-w-0 !p-0" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
@@ -130,7 +139,7 @@ export function BulkUploader() {
       </div>
 
       {error && (
-        <div className="card !bg-red-50/80 text-red-700">{error}</div>
+        <div role="alert" className="card !bg-red-50/80 text-red-700">{error}</div>
       )}
 
       {status === "done" && downloadUrl && (

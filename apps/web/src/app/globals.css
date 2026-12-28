@@ -63,6 +63,11 @@ body::before {
     @apply glass;
     background: rgba(255, 255, 255, 0.62);
   }
+  /* Sticky headers: opaque enough to stay readable over dark code blocks. */
+  .glass-bar {
+    @apply glass;
+    background: rgba(255, 255, 255, 0.82);
+  }
   .glass-dark {
     background: linear-gradient(160deg, rgba(15, 28, 61, 0.9), rgba(11, 20, 46, 0.86));
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -89,12 +94,13 @@ body::before {
   }
   .btn-primary {
     @apply btn text-white;
-    background: linear-gradient(180deg, #5b8cff 0%, #2457ea 100%);
+    /* White text stays above 4.5:1 over the whole gradient, hover included. */
+    background: linear-gradient(180deg, #3a6cf0 0%, #1f4fd8 100%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -6px 12px rgba(10, 30, 120, 0.35),
       0 8px 20px rgba(36, 87, 234, 0.35);
   }
   .btn-primary:hover {
-    background: linear-gradient(180deg, #6a97ff 0%, #2a5ff2 100%);
+    background: linear-gradient(180deg, #3565e6 0%, #1c49cc 100%);
   }
   .btn-secondary {
     @apply btn glass text-ink-700 hover:text-ink-900;
@@ -112,12 +118,21 @@ body::before {
     box-shadow: inset 0 1px 3px rgba(31, 58, 120, 0.12);
   }
 
+  /* Search bar: the input has no outline of its own, so the whole bar shows focus. */
+  .search-bar {
+    @apply glass flex w-full flex-col gap-2 rounded-[1.75rem] p-2 sm:flex-row sm:items-center;
+  }
+  .search-bar:has(input:focus-visible) {
+    outline: 3px solid theme("colors.brand.600");
+    outline-offset: 2px;
+  }
+
   .chip {
     @apply glass pressable rounded-full px-4 py-2 text-xs font-semibold text-ink-700 hover:text-brand-700;
   }
 
   .eyebrow {
-    @apply text-sm font-semibold uppercase tracking-wider text-brand-600;
+    @apply text-sm font-semibold uppercase tracking-wider text-brand-700;
   }
 
   /* ---- Keycap code tiles (tactile, press down when tapped) ---- */

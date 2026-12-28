@@ -7,7 +7,10 @@ export interface IcdCode {
 }
 
 export interface IcdMatch extends IcdCode {
-  /** Confidence score in [0, 1] derived from FTS5 BM25 rank. */
+  /**
+   * How well the description answers the query, in [0, 1]. Highest first, and
+   * the same for a given query whatever `limit` is.
+   */
   confidence: number;
 }
 

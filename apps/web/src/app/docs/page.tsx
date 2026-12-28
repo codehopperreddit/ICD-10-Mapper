@@ -1,14 +1,13 @@
 import { GlassNav } from "@/components/Logo";
-
+import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
   title: "API Docs — ICD Mapper",
   description: "REST API reference for the ICD Mapper service.",
 };
 
-// The API is served same-origin from this Pages app (e.g. https://icd-mapper.pages.dev/api/*).
-const API_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://icd-mapper.pages.dev";
+// The API is served from the same origin as the site.
+const API_URL = SITE_URL;
 
 export default function DocsPage() {
   return (
@@ -16,7 +15,7 @@ export default function DocsPage() {
       <GlassNav />
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[220px_1fr]">
         <aside className="hidden lg:block">
-          <nav className="glass sticky top-24 space-y-1 rounded-3xl p-3 text-sm">
+          <nav aria-label="On this page" className="glass sticky top-24 space-y-1 rounded-3xl p-3 text-sm">
             <TocLink href="#overview">Overview</TocLink>
             <TocLink href="#auth">Authentication</TocLink>
             <TocLink href="#search">Search</TocLink>
@@ -28,12 +27,12 @@ export default function DocsPage() {
         </aside>
 
         <article className="glass-strong min-w-0 space-y-12 rounded-[2rem] p-6 sm:p-10">
+          <h1 className="text-4xl font-extrabold tracking-tight text-ink-900">API docs</h1>
           <Section id="overview" title="Overview">
             <p>
               ICD Mapper is a REST API for converting free-text clinical
               descriptions into ranked <strong>ICD-10-CM</strong> codes. The API
-              is hosted on Cloudflare Workers, runs at the edge globally, and
-              returns JSON over HTTPS.
+              is hosted on Cloudflare Workers and returns JSON over HTTPS.
             </p>
             <KeyVal label="Base URL" value={API_URL} mono />
             <KeyVal label="Content type" value="application/json" mono />
@@ -56,7 +55,7 @@ export default function DocsPage() {
                 ["limit", "number", "optional", "1–20, default 5."],
               ]}
             />
-            <Code label="Request">{`curl "${API_URL}/api/search?q=type+2+diabetes+with+neuropathy&limit=3"`}</Code>
+            <Code label="Request">{`curl "${API_URL}/api/search?q=type+2+diabetes+with+neuropathy&limit=1"`}</Code>
             <Code label="Response 200">{`{
   "query": "type 2 diabetes with neuropathy",
   "matches": [
@@ -65,8 +64,8 @@ export default function DocsPage() {
       "code": "E11.40",
       "description": "Type 2 diabetes mellitus with diabetic neuropathy, unspecified",
       "category": "E11",
-      "chapter": "Endocrine, nutritional and metabolic diseases",
-      "confidence": 1.0
+      "chapter": "Ch 4: Endocrine, nutritional and metabolic diseases",
+      "confidence": 1
     }
   ],
   "cached": false
@@ -79,7 +78,7 @@ export default function DocsPage() {
               Alias of <code>/api/search</code>, kept for backwards
               compatibility. Same parameters, response and limits.
             </p>
-            <Code label="Request">{`curl "${API_URL}/api/public/search?q=broken+left+wrist"`}</Code>
+            <Code label="Request">{`curl "${API_URL}/api/public/search?q=essential+hypertension"`}</Code>
           </Section>
 
           <Section id="bulk" title="Bulk CSV mapping">
@@ -120,24 +119,26 @@ export default function DocsPage() {
               All errors return a JSON body with an <code>error</code> code and a
               human <code>message</code>. Common cases:
             </p>
-            <table className="w-full text-sm">
-              <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
-                <tr>
-                  <th className="py-2">Status</th>
-                  <th className="py-2">Error</th>
-                  <th className="py-2">When</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/70">
-                <ErrRow code="400" name="bad_request" when="Missing/invalid query parameters or CSV columns." />
-                <ErrRow code="404" name="not_found" when="Unknown route, or a job that was deleted or has expired." />
-                <ErrRow code="413" name="bad_request" when="CSV upload exceeds 10 MB." />
-                <ErrRow code="413" name="too_many_rows" when="CSV has more than 10,000 data rows." />
-                <ErrRow code="413" name="too_many_columns" when="CSV has more than 100 columns." />
-                <ErrRow code="413" name="row_too_long" when="A CSV row is over 100,000 characters, often an unclosed quote." />
-                <ErrRow code="429" name="rate_limited" when="Too many requests from your IP in the last minute." />
-              </tbody>
-            </table>
+            <TableScroll label="Error codes">
+              <table className="w-full min-w-[26rem] text-sm">
+                <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
+                  <tr>
+                    <th className="py-2">Status</th>
+                    <th className="py-2">Error</th>
+                    <th className="py-2">When</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/70">
+                  <ErrRow code="400" name="bad_request" when="Missing/invalid query parameters or CSV columns." />
+                  <ErrRow code="404" name="not_found" when="Unknown route, or a job that was deleted or has expired." />
+                  <ErrRow code="413" name="bad_request" when="CSV upload exceeds 10 MB." />
+                  <ErrRow code="413" name="too_many_rows" when="CSV has more than 10,000 data rows." />
+                  <ErrRow code="413" name="too_many_columns" when="CSV has more than 100 columns." />
+                  <ErrRow code="413" name="row_too_long" when="A CSV row is over 100,000 characters, often an unclosed quote." />
+                  <ErrRow code="429" name="rate_limited" when="Too many requests from your IP in the last minute." />
+                </tbody>
+              </table>
+            </TableScroll>
           </Section>
 
           <Section id="rate-limits" title="Rate limits">
@@ -146,24 +147,26 @@ export default function DocsPage() {
               everyone, requests are only throttled per IP when they arrive in
               abusive bursts:
             </p>
-            <table className="w-full text-sm">
-              <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
-                <tr>
-                  <th className="py-2 pr-4">Endpoint</th>
-                  <th className="py-2">Limit per IP</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/70">
-                <tr>
-                  <td className="py-2 pr-4 font-mono text-ink-900">/api/search, /api/public/search</td>
-                  <td className="py-2 text-ink-600">120 requests / minute (shared)</td>
-                </tr>
-                <tr>
-                  <td className="py-2 pr-4 font-mono text-ink-900">POST /api/bulk-map</td>
-                  <td className="py-2 text-ink-600">10 uploads / minute</td>
-                </tr>
-              </tbody>
-            </table>
+            <TableScroll label="Rate limits by endpoint">
+              <table className="w-full min-w-[26rem] text-sm">
+                <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
+                  <tr>
+                    <th className="py-2 pr-4">Endpoint</th>
+                    <th className="py-2">Limit per IP</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/70">
+                  <tr>
+                    <td className="py-2 pr-4 font-mono text-ink-900">/api/search, /api/public/search</td>
+                    <td className="py-2 text-ink-600">120 requests / minute (shared)</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-4 font-mono text-ink-900">POST /api/bulk-map</td>
+                    <td className="py-2 text-ink-600">10 uploads / minute</td>
+                  </tr>
+                </tbody>
+              </table>
+            </TableScroll>
             <p>
               Over the limit you get <code>429 rate_limited</code> with a{" "}
               <code>Retry-After</code> header in seconds. Back off and retry; the
@@ -210,7 +213,7 @@ function Endpoint({ method, path }: { method: string; path: string }) {
       ? "bg-emerald-100 text-emerald-800"
       : method === "DELETE"
         ? "bg-red-100 text-red-800"
-        : "bg-brand-100 text-brand-800";
+        : "bg-brand-100 text-brand-700";
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-white/70 shadow-[inset_0_1px_0_#fff,0_2px_8px_rgba(31,58,120,.08)] px-4 py-3 font-mono text-sm">
       <span className={`rounded px-2 py-0.5 text-xs font-bold uppercase ${tone}`}>
@@ -221,28 +224,39 @@ function Endpoint({ method, path }: { method: string; path: string }) {
   );
 }
 
+/** Lets a wide table scroll inside its own box (by keyboard too) instead of widening the page. */
+function TableScroll({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="region" aria-label={label} tabIndex={0} className="overflow-x-auto">
+      {children}
+    </div>
+  );
+}
+
 function ParamTable({ rows }: { rows: Array<[string, string, string, string]> }) {
   return (
-    <table className="w-full text-sm">
-      <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
-        <tr>
-          <th className="py-2 pr-4">Param</th>
-          <th className="py-2 pr-4">Type</th>
-          <th className="py-2 pr-4">Required</th>
-          <th className="py-2">Description</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-white/70">
-        {rows.map(([name, type, req, desc]) => (
-          <tr key={name}>
-            <td className="py-2 pr-4 font-mono text-ink-900">{name}</td>
-            <td className="py-2 pr-4 text-ink-500">{type}</td>
-            <td className="py-2 pr-4 text-ink-500">{req}</td>
-            <td className="py-2 text-ink-600">{desc}</td>
+    <TableScroll label="Parameters">
+      <table className="w-full min-w-[26rem] text-sm">
+        <thead className="border-b border-white/80 text-left text-xs uppercase tracking-wider text-ink-500">
+          <tr>
+            <th className="py-2 pr-4">Param</th>
+            <th className="py-2 pr-4">Type</th>
+            <th className="py-2 pr-4">Required</th>
+            <th className="py-2">Description</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="divide-y divide-white/70">
+          {rows.map(([name, type, req, desc]) => (
+            <tr key={name}>
+              <td className="py-2 pr-4 font-mono text-ink-900">{name}</td>
+              <td className="py-2 pr-4 text-ink-500">{type}</td>
+              <td className="py-2 pr-4 text-ink-500">{req}</td>
+              <td className="py-2 text-ink-600">{desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
   );
 }
 
@@ -262,7 +276,7 @@ function Code({ label, children }: { label: string; children: string }) {
       <div className="border-b border-white/10 px-4 py-2 text-xs font-medium uppercase tracking-wider text-[#a5b4d6]">
         {label}
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-[#eef2ff]">
+      <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-[#eef2ff]">
         <code>{children}</code>
       </pre>
     </div>
@@ -272,8 +286,8 @@ function Code({ label, children }: { label: string; children: string }) {
 function KeyVal({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-white/70 shadow-[inset_0_1px_0_#fff,0_2px_8px_rgba(31,58,120,.08)] px-4 py-2 text-sm">
-      <span className="w-24 text-xs uppercase tracking-wider text-ink-500">{label}</span>
-      <span className={mono ? "font-mono text-ink-900" : "text-ink-900"}>{value}</span>
+      <span className="w-24 shrink-0 text-xs uppercase tracking-wider text-ink-500">{label}</span>
+      <span className={mono ? "min-w-0 break-words font-mono text-ink-900" : "text-ink-900"}>{value}</span>
     </div>
   );
 }
