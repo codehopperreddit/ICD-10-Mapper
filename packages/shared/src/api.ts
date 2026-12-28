@@ -11,6 +11,11 @@ export interface SearchResponse {
   cached: boolean;
 }
 
+export interface BulkLookupResponse {
+  /** Best match for each text in the request, in the same order. */
+  results: Array<IcdMatch | null>;
+}
+
 export interface CreateBulkJobResponse {
   job: BulkJob;
   uploadInstructions?: string;

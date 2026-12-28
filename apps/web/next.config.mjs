@@ -10,8 +10,8 @@ const contentSecurityPolicy = [
   // without rendering every page per request. Cloudflare injects the other two:
   // Rocket Loader (ajax.cloudflare.com) and Web Analytics.
   "script-src 'self' 'unsafe-inline' https://ajax.cloudflare.com https://static.cloudflareinsights.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self' https://cloudflareinsights.com",
   "object-src 'none'",

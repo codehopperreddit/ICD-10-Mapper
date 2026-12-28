@@ -27,12 +27,23 @@ export function createLocalD1(): D1Database {
            SELECT id, 18, 37 FROM icd10_codes WHERE code = 'E11.40'`);
   db.exec("COMMIT");
 
+  type Param = string | number | null;
+  const statement = (sql: string, params: Param[]) => {
+    const all = async () => {
+      const results = db.prepare(sql).all(...params);
+      return { results, meta: { rows_read: results.length } };
+    };
+    return {
+      bind: (...bound: Param[]) => statement(sql, bound),
+      all,
+      run: all,
+      first: async () => (await all()).results[0] ?? null,
+    };
+  };
   const local = {
-    prepare: (sql: string) => ({
-      bind: (...params: Array<string | number | null>) => ({
-        all: async () => ({ results: db.prepare(sql).all(...params) }),
-      }),
-    }),
+    prepare: (sql: string) => statement(sql, []),
+    batch: (statements: Array<ReturnType<typeof statement>>) =>
+      Promise.all(statements.map((s) => s.all())),
   };
   return local as unknown as D1Database;
 }

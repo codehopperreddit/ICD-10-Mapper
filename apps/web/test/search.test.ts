@@ -1,9 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { D1Database } from "@cloudflare/workers-types";
-import { parseCodeQuery, searchIcd } from "@/lib/server/search";
+import { parseCodeQuery, searchIcdCached } from "@/lib/server/search";
 import { createLocalD1 } from "./local-d1";
 
 let db: D1Database;
+const searchIcd = async (...args: Parameters<typeof searchIcdCached>) =>
+  (await searchIcdCached(...args)).matches;
+
 beforeAll(() => {
   db = createLocalD1();
 });

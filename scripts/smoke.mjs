@@ -88,6 +88,18 @@ export async function runSmoke(baseUrl, { version } = {}) {
         assert(error === "bad_request", `error was ${error}`);
       },
     ],
+    [
+      "bulk lookup",
+      async () => {
+        const { results } = await getJson("/api/bulk-map/lookup", 200, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texts: ["E11.40", "zzqqxx", "type 2 diabetes with neuropathy"] }),
+        });
+        const codes = results.map((r) => r?.code ?? "").join(", ");
+        assert(codes === "E11.40, , E11.40", `expected E11.40, nothing, E11.40; got ${codes}`);
+      },
+    ],
     ["bulk CSV job", () => bulkJob(getJson, get)],
   ];
 

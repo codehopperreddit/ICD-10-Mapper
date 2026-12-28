@@ -89,9 +89,15 @@ Everything is free and needs no account. Per-IP burst limits (configured under
 | --------------------------------- | ----------------------- |
 | `/api/search`, `/api/public/search` | 120 requests / minute |
 | `POST /api/bulk-map`              | 10 uploads / minute     |
+| `POST /api/bulk-map/lookup`       | 240 requests / minute   |
 | `/api/bulk-map/{jobId}` (status, download, delete) | 240 requests / minute |
 
-Bulk CSVs are capped at 10,000 rows, 100 columns and 10 MB per upload. Uploads
+The Bulk page reads the CSV in the browser (up to 10,000 rows, 100 columns and
+10 MB) and sends only the diagnosis texts, 25 at a time, to the lookup route.
+The upload API does the work in the background, which Cloudflare cuts off after
+30 seconds, so it takes up to 500 rows. Bulk mapping stops for the day after 2.5
+million D1 row reads, half the free plan's allowance, so it can't take search
+down (`apps/web/src/lib/server/bulk-budget.ts`). Uploads
 are never stored; results are deleted after 24 hours by an hourly cron
 (`apps/web/worker.ts`). Over the limit, the API
 returns `429` with a `Retry-After` header.

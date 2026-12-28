@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
-    "build:worker": "opennextjs-cloudflare build --config ../../wrangler.jsonc",
+    "build:worker": "opennextjs-cloudflare build --config ../../wrangler.jsonc && opennextjs-cloudflare populateCache local --config ../../wrangler.jsonc",
     "start": "next start",
     "preview": "opennextjs-cloudflare preview --config ../../wrangler.jsonc",
     "deploy": "opennextjs-cloudflare deploy --config ../../wrangler.jsonc",
@@ -15,7 +15,7 @@
   "dependencies": {
     "@icd-mapper/shared": "workspace:*",
     "@opennextjs/cloudflare": "^1.20.20",
-    "nanoid": "^5.0.7",
+    "nanoid": "^5.1.16",
     "next": "16.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -29,7 +29,7 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^9.16.0",
     "eslint-config-next": "16.5.0",
-    "postcss": "^8.4.49",
+    "postcss": "^8.5.23",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.5.4",
     "vitest": "^5.1.2",

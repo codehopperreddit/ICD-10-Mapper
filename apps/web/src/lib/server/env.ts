@@ -21,9 +21,10 @@ export interface Env {
   /** Per-IP burst limiters (Workers Rate Limiting). Optional so local dev fails open. */
   SEARCH_RATE_LIMITER?: RateLimiter;
   BULK_RATE_LIMITER?: RateLimiter;
+  BULK_LOOKUP_RATE_LIMITER?: RateLimiter;
   JOB_RATE_LIMITER?: RateLimiter;
 
-  /** Which deployed version is running. Optional so `next dev` works without it. */
+  /** Which deployed version is running; also keys cached pages (page-cache.ts). Optional so `next dev` works without it. */
   CF_VERSION_METADATA?: { id: string };
 
   // Vars

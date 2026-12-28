@@ -1,4 +1,4 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
 import type { IcdMatch } from "@icd-mapper/shared";
 import { hccJsonSql, parseHccJson } from "./hcc";
 import {
@@ -241,8 +241,8 @@ interface FtsRow extends CodeRow {
  * D1's daily read limit. The inner limit leaves room for equal ranks, where
  * the shorter description goes first.
  */
-async function runFts(db: D1Database, match: string): Promise<FtsRow[]> {
-  const { results } = await db
+function ftsStatement(db: D1Database, match: string): D1PreparedStatement {
+  return db
     .prepare(
       // HCCs are looked up outside the LIMIT, so only for the rows returned.
       `SELECT t.*, ${hccJsonSql("t.id")} AS hcc
@@ -261,9 +261,7 @@ async function runFts(db: D1Database, match: string): Promise<FtsRow[]> {
        ) t
        ORDER BY t.r, length(t.description)`
     )
-    .bind(match, MARK_START, MARK_END, CANDIDATES)
-    .all<FtsRow>();
-  return results ?? [];
+    .bind(match, MARK_START, MARK_END, CANDIDATES);
 }
 
 /**
@@ -287,9 +285,9 @@ function toMatches(rows: FtsRow[], concepts: Concept[], limit: number): IcdMatch
     }));
 }
 
-async function searchByCode(db: D1Database, prefix: string, limit: number): Promise<IcdMatch[]> {
+function codeStatement(db: D1Database, prefix: string, limit: number): D1PreparedStatement {
   // Range scan on the UNIQUE(code) index: every code starting with `prefix`.
-  const { results } = await db
+  return db
     .prepare(
       `SELECT r.*, ${hccJsonSql("r.id")} AS hcc
        FROM (
@@ -301,9 +299,10 @@ async function searchByCode(db: D1Database, prefix: string, limit: number): Prom
        ) r
        ORDER BY length(r.code), r.code`
     )
-    .bind(prefix, `${prefix}~`, Math.max(limit, 2))
-    .all<CodeRow>();
-  const rows = results ?? [];
+    .bind(prefix, `${prefix}~`, Math.max(limit, 2));
+}
+
+function toCodeMatches(rows: CodeRow[], prefix: string, limit: number): IcdMatch[] {
   // A partial code ("E11") that several codes start with doesn't pick one.
   const other = rows.length === 1 ? 0.9 : 0.5;
   return rows.slice(0, limit).map((r) => ({
@@ -313,23 +312,60 @@ async function searchByCode(db: D1Database, prefix: string, limit: number): Prom
   }));
 }
 
-async function searchUncached(db: D1Database, query: string, limit: number): Promise<IcdMatch[]> {
+/** One way to answer a query. A query's attempts run in order until one finds rows. */
+interface Attempt {
+  statement: D1PreparedStatement;
+  toMatches: (rows: unknown[]) => IcdMatch[];
+}
+
+function attemptsFor(db: D1Database, query: string, limit: number): Attempt[] {
+  const attempts: Attempt[] = [];
   const code = parseCodeQuery(query);
   if (code) {
-    const byCode = await searchByCode(db, code, limit);
-    if (byCode.length > 0) return byCode;
+    attempts.push({
+      statement: codeStatement(db, code, limit),
+      toMatches: (rows) => toCodeMatches(rows as CodeRow[], code, limit),
+    });
   }
-
   const parsed = parseQuery(query);
-  if (!parsed) return [];
-
-  let rows = await runFts(db, parsed.strict);
-  if (rows.length === 0 && parsed.relaxed) rows = await runFts(db, parsed.relaxed);
-  // Nothing matched every word: fall back to "any word".
-  if (rows.length === 0 && parsed.loose !== parsed.strict) {
-    rows = await runFts(db, parsed.loose);
+  if (parsed) {
+    // Every word, then without generic words, then any word.
+    const expressions = new Set([parsed.strict, parsed.relaxed ?? parsed.strict, parsed.loose]);
+    for (const match of expressions) {
+      attempts.push({
+        statement: ftsStatement(db, match),
+        toMatches: (rows) => toMatches(rows as FtsRow[], parsed.concepts, limit),
+      });
+    }
   }
-  return toMatches(rows, parsed.concepts, limit);
+  return attempts;
+}
+
+/**
+ * Answer several queries together. Each round sends the next attempt of every
+ * unanswered query as one D1 batch, so 25 queries cost at most 4 calls to D1
+ * rather than up to 100.
+ */
+async function searchUncached(
+  db: D1Database,
+  queries: string[],
+  limit: number
+): Promise<{ matches: IcdMatch[][]; rowsRead: number }> {
+  const matches: IcdMatch[][] = queries.map(() => []);
+  let rowsRead = 0;
+  let pending = queries.map((q, i) => ({ i, attempts: attemptsFor(db, q, limit) }));
+  for (let round = 0; ; round++) {
+    pending = pending.filter((p) => round < p.attempts.length);
+    if (pending.length === 0) return { matches, rowsRead };
+    const results = await db.batch(pending.map((p) => p.attempts[round]!.statement));
+    pending = pending.filter((p, n) => {
+      const { results: rows, meta } = results[n]!;
+      rowsRead += meta.rows_read ?? 0;
+      if (rows.length === 0) return true;
+      matches[p.i] = p.attempts[round]!.toMatches(rows);
+      return false;
+    });
+  }
 }
 
 /**
@@ -344,15 +380,29 @@ export async function searchIcdCached(
   const key = searchCacheKey(query, limit);
   const hit = memoGet(key);
   if (hit) return { matches: hit, cached: true };
-  const matches = await searchUncached(db, query, limit);
+  const matches = (await searchUncached(db, [query], limit)).matches[0]!;
   memoSet(key, matches);
   return { matches, cached: false };
 }
 
-export async function searchIcd(
+/** Best match for each query (null if none), in order, and the D1 rows it cost. */
+export async function searchTopMatches(
   db: D1Database,
-  query: string,
-  limit = 5
-): Promise<IcdMatch[]> {
-  return (await searchIcdCached(db, query, limit)).matches;
+  queries: string[]
+): Promise<{ results: Array<IcdMatch | null>; rowsRead: number }> {
+  const keys = queries.map((q) => searchCacheKey(q, 1));
+  const found = new Map<string, IcdMatch[]>();
+  const missing = new Map<string, string>();
+  queries.forEach((q, i) => {
+    const hit = memoGet(keys[i]!);
+    if (hit) found.set(keys[i]!, hit);
+    else missing.set(keys[i]!, q);
+  });
+
+  const { matches, rowsRead } = await searchUncached(db, [...missing.values()], 1);
+  [...missing.keys()].forEach((key, i) => {
+    found.set(key, matches[i]!);
+    memoSet(key, matches[i]!);
+  });
+  return { results: keys.map((key) => found.get(key)![0] ?? null), rowsRead };
 }
