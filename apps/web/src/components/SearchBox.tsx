@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { IcdMatch, SearchResponse } from "@icd-mapper/shared";
 import { KeycapCode } from "./KeycapCode";
+import { PrivacyNote } from "./PrivacyNote";
 import { LiquidConfidence } from "./LiquidConfidence";
 import { MatchList } from "./MatchList";
 
@@ -49,6 +50,7 @@ export function SearchBox() {
           {loading ? "Searching…" : "Search"}
         </button>
       </form>
+      <PrivacyNote className="px-4" />
 
       <p role="status" className="sr-only">
         {loading

@@ -8,14 +8,17 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "icd-mapper",
-  "main": "apps/web/.open-next/worker.js",
+  "main": "apps/web/worker.ts",
   "compatibility_date": "2025-03-25",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "apps/web/.open-next/assets",
     "binding": "ASSETS"
   },
-  "observability": { "enabled": true },
+  // Searches are sent as ?q=<diagnosis text>, so keep query strings out of the logs.
+  "observability": { "enabled": true, "redact_query_string": true },
+  // Hourly: delete bulk results older than 24 hours (apps/web/worker.ts).
+  "triggers": { "crons": ["23 * * * *"] },
   "vars": {
     // R2 prefix the admin ingest scans for the newest *.csv mappings file.
     "INGEST_R2_PREFIX": "data/raw/"
