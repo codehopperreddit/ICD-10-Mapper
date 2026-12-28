@@ -21,6 +21,7 @@ export interface Env {
   /** Per-IP burst limiters (Workers Rate Limiting). Optional so local dev fails open. */
   SEARCH_RATE_LIMITER?: RateLimiter;
   BULK_RATE_LIMITER?: RateLimiter;
+  JOB_RATE_LIMITER?: RateLimiter;
 
   // Vars
   INGEST_R2_PREFIX?: string;
