@@ -3,12 +3,15 @@
 // One Worker named `icd-mapper` serves the whole app: the Next.js frontend
 // AND the API route handlers (apps/web/src/app/api/**). It is built by
 // `opennextjs-cloudflare build` (see apps/web "build" script) into
-// apps/web/.open-next, and deployed from the repo root via
-// `wrangler versions upload`, which reads this file.
+// apps/web/.open-next, and deployed from the repo root by
+// `pnpm deploy:checked` (scripts/deploy.mjs), which reads this file.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "icd-mapper",
   "main": "apps/web/worker.ts",
+  // scripts/deploy.mjs tests each version on its preview URL before it goes live.
+  "workers_dev": true,
+  "preview_urls": true,
   "compatibility_date": "2025-03-25",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
@@ -17,10 +20,11 @@
   },
   // Searches are sent as ?q=<diagnosis text>, so keep query strings out of the logs.
   "observability": { "enabled": true, "redact_query_string": true },
-  // Deployment ID, so cached pages never outlive the deploy that made them.
-  "version_metadata": { "binding": "VERSION" },
   // Hourly: delete bulk results older than 24 hours (apps/web/worker.ts).
   "triggers": { "crons": ["23 * * * *"] },
+  // Lets /api/health report which version answered (used by scripts/deploy.mjs),
+  // and keeps cached pages from outliving the deploy that made them (page-cache.ts).
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "vars": {
     // R2 prefix the admin ingest scans for the newest *.csv mappings file.
     "INGEST_R2_PREFIX": "data/raw/"

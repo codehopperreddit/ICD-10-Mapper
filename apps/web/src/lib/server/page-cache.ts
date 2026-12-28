@@ -18,7 +18,7 @@ export async function withPageCache(
   render: Handler
 ): Promise<Response> {
   const url = new URL(req.url);
-  const version = env.VERSION?.id;
+  const version = env.CF_VERSION_METADATA?.id;
   // Client-side navigations ask for the same path with an `rsc` header and get a different body.
   const cacheable =
     version && req.method === "GET" && !url.search && !req.headers.has("rsc") && CACHED_PATHS.has(url.pathname);
