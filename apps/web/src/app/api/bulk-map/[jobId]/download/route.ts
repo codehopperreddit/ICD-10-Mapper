@@ -1,13 +1,16 @@
 import { getEnv } from "@/lib/server/env";
 import { BULK_RETENTION } from "@/lib/server/bulk-retention";
+import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { apiError } from "@/lib/server/respond";
 
 // No auth: the unguessable job ID is the capability.
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ jobId: string }> }
 ): Promise<Response> {
   const env = getEnv();
+  const limited = await enforceRateLimit(env, req, "job");
+  if (limited) return limited;
   const { jobId } = await params;
 
   const job = await env.DB.prepare(

@@ -55,7 +55,18 @@ export function csvHeader(headers: string[]): string {
   return headers.map(escape).join(",");
 }
 
-function escape(value: string): string {
+/**
+ * Spreadsheets run cells that start with these characters as formulas, and the
+ * cells come from whoever made the CSV. A leading apostrophe makes them text.
+ * Plain numbers such as -5 or +1.5 are left alone.
+ */
+function neutralizeFormula(value: string): string {
+  if (!/^[=+\-@\t\r]/.test(value) || /^[+-]?\d+(\.\d+)?$/.test(value)) return value;
+  return `'${value}`;
+}
+
+function escape(raw: string): string {
+  const value = neutralizeFormula(raw);
   if (/[",\n\r]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }

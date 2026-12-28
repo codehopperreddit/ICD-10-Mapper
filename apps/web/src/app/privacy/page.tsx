@@ -24,7 +24,7 @@ const SECTIONS = [
   },
   {
     title: "Logs and other services",
-    body: "The site runs on Cloudflare. Request logs, which can include your IP address and browser type, are kept for up to 7 days. Your IP address is also used to limit abusive traffic.",
+    body: "The site runs on Cloudflare. Request logs, which can include your IP address and browser type, are kept for up to 7 days. Your IP address is also used to limit abusive traffic. Cloudflare Web Analytics may also count page views and loading times, without cookies.",
   },
 ];
 
