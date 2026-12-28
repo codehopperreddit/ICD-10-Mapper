@@ -24,7 +24,7 @@ export interface Env {
   BULK_LOOKUP_RATE_LIMITER?: RateLimiter;
   JOB_RATE_LIMITER?: RateLimiter;
 
-  /** Which deployed version is running; also keys cached pages. Optional so `next dev` works without it. */
+  /** Which deployed version is running; also keys cached pages (page-cache.ts). Optional so `next dev` works without it. */
   CF_VERSION_METADATA?: { id: string };
 
   // Vars
