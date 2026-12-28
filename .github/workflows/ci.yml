@@ -1,0 +1,37 @@
+# Runs on every pull request, before anything can be merged and deployed.
+# Needs no secrets: the site is tested against a local, throwaway database.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [claude/icd-mapper-saas]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build:web
+      - name: Smoke test the built site
+        run: pnpm smoke:local

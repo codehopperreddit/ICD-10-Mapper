@@ -23,6 +23,9 @@ export interface Env {
   BULK_RATE_LIMITER?: RateLimiter;
   JOB_RATE_LIMITER?: RateLimiter;
 
+  /** Which deployed version is running. Optional so `next dev` works without it. */
+  CF_VERSION_METADATA?: { id: string };
+
   // Vars
   INGEST_R2_PREFIX?: string;
 
