@@ -1,5 +1,6 @@
 import { BulkUploader } from "@/components/BulkUploader";
 
+export const metadata = { title: "Bulk CSV mapping — ICD Mapper" };
 
 export default function BulkPage() {
   return (
