@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { IcdMatch, SearchResponse } from "@icd-mapper/shared";
+import { HccBadges } from "./HccBadges";
 import { KeycapCode } from "./KeycapCode";
 import { PrivacyNote } from "./PrivacyNote";
 import { LiquidConfidence } from "./LiquidConfidence";
@@ -92,7 +93,10 @@ export function SearchBox() {
                 {results.map((m, i) => (
                   <tr key={m.id} className="border-t border-white/60 transition hover:bg-white/30">
                     <td className="px-5 pb-4 pt-3"><KeycapCode code={m.code} index={i} /></td>
-                    <td className="px-5 py-3 font-semibold text-ink-900">{m.description}</td>
+                    <td className="px-5 py-3 font-semibold text-ink-900">
+                      {m.description}
+                      <HccBadges hcc={m.hcc} />
+                    </td>
                     <td className="px-5 py-3 text-ink-500">{m.chapter ?? "—"}</td>
                     <td className="px-5 py-3 text-right">
                       <LiquidConfidence value={m.confidence} className="ml-auto w-36" />

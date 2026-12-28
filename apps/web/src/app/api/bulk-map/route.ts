@@ -4,6 +4,7 @@ import { getEnv, getExecutionCtx } from "@/lib/server/env";
 import type { Env } from "@/lib/server/env";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { CsvLimitError, csvHeader, csvLine, parseRow, readCsv } from "@/lib/server/csv";
+import { HCC_CSV_HEADERS, hccCsvCells } from "@/lib/server/hcc";
 import { searchIcd } from "@/lib/server/search";
 import { outputKey } from "@/lib/server/r2";
 import { json, apiError } from "@/lib/server/respond";
@@ -109,7 +110,13 @@ async function processBulkJob(
     .run();
 
   try {
-    const outHeaders = unique([...headers, "icd10_code", "icd10_description", "confidence"]);
+    const outHeaders = unique([
+      ...headers,
+      "icd10_code",
+      "icd10_description",
+      "confidence",
+      ...HCC_CSV_HEADERS,
+    ]);
     const out = [csvHeader(outHeaders)];
     for (const line of lines) {
       const row = parseRow(line, headers);
@@ -118,6 +125,7 @@ async function processBulkJob(
       row.icd10_code = top?.code ?? "";
       row.icd10_description = top?.description ?? "";
       row.confidence = top ? top.confidence.toFixed(4) : "";
+      Object.assign(row, hccCsvCells(top));
       out.push(csvLine(outHeaders, row));
     }
 

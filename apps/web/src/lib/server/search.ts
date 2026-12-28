@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { IcdMatch } from "@icd-mapper/shared";
+import { hccJsonSql, parseHccJson } from "./hcc";
 import {
   CAPS_ONLY,
   GENERIC_WORDS,
@@ -225,6 +226,8 @@ interface CodeRow {
   description: string;
   category: string | null;
   chapter: string | null;
+  /** JSON from hccJsonSql. */
+  hcc: string;
 }
 
 interface FtsRow extends CodeRow {
@@ -241,17 +244,22 @@ interface FtsRow extends CodeRow {
 async function runFts(db: D1Database, match: string): Promise<FtsRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.code, c.description, c.category, c.chapter, f.marked
+      // HCCs are looked up outside the LIMIT, so only for the rows returned.
+      `SELECT t.*, ${hccJsonSql("t.id")} AS hcc
        FROM (
-         SELECT rowid AS id, rank AS r, highlight(icd10_fts, 0, ?2, ?3) AS marked
-         FROM icd10_fts
-         WHERE icd10_fts MATCH ?1
-         ORDER BY rank
-         LIMIT 50
-       ) f
-       JOIN icd10_codes c ON c.id = f.id
-       ORDER BY f.r, length(c.description)
-       LIMIT ?4`
+         SELECT c.id, c.code, c.description, c.category, c.chapter, f.marked, f.r
+         FROM (
+           SELECT rowid AS id, rank AS r, highlight(icd10_fts, 0, ?2, ?3) AS marked
+           FROM icd10_fts
+           WHERE icd10_fts MATCH ?1
+           ORDER BY rank
+           LIMIT 50
+         ) f
+         JOIN icd10_codes c ON c.id = f.id
+         ORDER BY f.r, length(c.description)
+         LIMIT ?4
+       ) t
+       ORDER BY t.r, length(t.description)`
     )
     .bind(match, MARK_START, MARK_END, CANDIDATES)
     .all<FtsRow>();
@@ -274,6 +282,7 @@ function toMatches(rows: FtsRow[], concepts: Concept[], limit: number): IcdMatch
       description: row.description,
       category: row.category,
       chapter: row.chapter,
+      hcc: parseHccJson(row.hcc),
       confidence,
     }));
 }
@@ -282,11 +291,15 @@ async function searchByCode(db: D1Database, prefix: string, limit: number): Prom
   // Range scan on the UNIQUE(code) index: every code starting with `prefix`.
   const { results } = await db
     .prepare(
-      `SELECT id, code, description, category, chapter
-       FROM icd10_codes
-       WHERE code >= ?1 AND code < ?2
-       ORDER BY length(code), code
-       LIMIT ?3`
+      `SELECT r.*, ${hccJsonSql("r.id")} AS hcc
+       FROM (
+         SELECT id, code, description, category, chapter
+         FROM icd10_codes
+         WHERE code >= ?1 AND code < ?2
+         ORDER BY length(code), code
+         LIMIT ?3
+       ) r
+       ORDER BY length(r.code), r.code`
     )
     .bind(prefix, `${prefix}~`, Math.max(limit, 2))
     .all<CodeRow>();
@@ -295,6 +308,7 @@ async function searchByCode(db: D1Database, prefix: string, limit: number): Prom
   const other = rows.length === 1 ? 0.9 : 0.5;
   return rows.slice(0, limit).map((r) => ({
     ...r,
+    hcc: parseHccJson(r.hcc),
     confidence: r.code === prefix ? 1 : other,
   }));
 }
