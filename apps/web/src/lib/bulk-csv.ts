@@ -7,6 +7,9 @@ import type { IcdMatch } from "@icd-mapper/shared";
 import { csvLine, parseLine, readCsv, CsvError, type CsvLimits, type RawCsv } from "./server/csv";
 import { HCC_CSV_HEADERS, hccCsvCells } from "./server/hcc";
 
+/** Example file to fill in, served from public/. */
+export const TEMPLATE_PATH = "/icd-mapper-template.csv";
+
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_COLUMNS = 100;
 /** Rows per file on the Bulk page, which looks codes up in small batches. */

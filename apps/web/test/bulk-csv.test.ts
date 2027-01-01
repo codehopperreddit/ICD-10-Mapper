@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { IcdMatch } from "@icd-mapper/shared";
-import { decodeCsv, diagnosesIn, findDiagnosisColumn, readBulkCsv, writeBulkCsv } from "@/lib/bulk-csv";
+import { TEMPLATE_PATH, decodeCsv, diagnosesIn, findDiagnosisColumn, readBulkCsv, writeBulkCsv } from "@/lib/bulk-csv";
 import { CsvError, parseLine } from "@/lib/server/csv";
 
 const match = (code: string): IcdMatch => ({
@@ -107,5 +108,15 @@ describe("writing", () => {
 
   it("looks up each different diagnosis once", () => {
     expect(map("dx\nasthma\n asthma \ngout\nasthma\n").texts).toEqual(["asthma", "gout"]);
+  });
+});
+
+describe("template", () => {
+  it("is a file the uploader maps in full", () => {
+    const file = readFileSync(new URL(`../public${TEMPLATE_PATH}`, import.meta.url));
+    const { csv, summary } = map(decodeCsv(file));
+    expect(csv.headers).toEqual(["row_id", "diagnosis_text"]);
+    expect(summary.rows).toBeGreaterThan(0);
+    expect(summary).toMatchObject({ mapped: summary.rows, blank: 0, extraCellLines: [] });
   });
 });

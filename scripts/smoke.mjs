@@ -100,6 +100,14 @@ export async function runSmoke(baseUrl, { version } = {}) {
         assert(codes === "E11.40, , E11.40", `expected E11.40, nothing, E11.40; got ${codes}`);
       },
     ],
+    [
+      "CSV template downloads",
+      async () => {
+        const { res, body } = await get("/icd-mapper-template.csv");
+        assert(res.status === 200, `returned ${res.status}`);
+        assert(body.startsWith("row_id,diagnosis_text"), "is not the template");
+      },
+    ],
     ["bulk CSV job", () => bulkJob(getJson, get)],
   ];
 

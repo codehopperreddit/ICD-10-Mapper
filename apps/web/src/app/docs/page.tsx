@@ -1,4 +1,5 @@
 import { GlassNav } from "@/components/Logo";
+import { TEMPLATE_PATH } from "@/lib/bulk-csv";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
@@ -102,7 +103,9 @@ export default function DocsPage() {
               <code>file</code>) containing a <code>diagnosis_text</code>{" "}
               column. Returns a job ID you can poll. For bigger files, use the{" "}
               <a href="/dashboard/bulk" className="font-semibold text-brand-700 underline">Bulk page</a>{" "}
-              or send the diagnoses in batches to the lookup endpoint below.
+              or send the diagnoses in batches to the lookup endpoint below. To see
+              the format, download the{" "}
+              <a href={TEMPLATE_PATH} download className="font-semibold text-brand-700 underline">CSV template</a>.
             </p>
             <Code label="Request">{`curl -X POST "${API_URL}/api/bulk-map" \\
   -F "file=@diagnoses.csv"`}</Code>
