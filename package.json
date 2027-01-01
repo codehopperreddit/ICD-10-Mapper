@@ -23,5 +23,27 @@
     "typescript": "^5.5.4",
     "wrangler": "^4.148.0"
   },
-  "packageManager": "pnpm@9.7.0"
+  "packageManager": "pnpm@9.7.0",
+  "pnpm": {
+    "overrides": {
+      "baseline-browser-mapping@2": "^2.11.0",
+      "body-parser@2": "^2.4.0",
+      "brace-expansion@1": "^1.1.21",
+      "browserslist@4": "^4.28.7",
+      "cross-spawn@7": "^7.1.1",
+      "fast-xml-parser@5": "^5.12.1",
+      "form-data@4": "^4.0.6",
+      "glob@14": "^15.0.14",
+      "js-yaml@4": "^4.3.3",
+      "minimatch@11": "^11.0.25",
+      "@isaacs/nonrecursive-glob-match@1": "^1.1.11",
+      "postcss-selector-parser@6": "^6.1.6",
+      "proxy-addr@2": "^2.0.8",
+      "qs@6": "^6.16.1",
+      "semver@6": "^6.3.2",
+      "semver@7": "^7.8.6",
+      "terser@5": "^5.51.3",
+      "ws@8": "^8.23.4"
+    }
+  }
 }
