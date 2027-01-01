@@ -5,6 +5,7 @@ import type { IcdMatch } from "@icd-mapper/shared";
 import {
   MAX_FILE_BYTES,
   MAX_PAGE_ROWS,
+  TEMPLATE_PATH,
   decodeCsv,
   describeCsvError,
   diagnosesIn,
@@ -172,9 +173,20 @@ export function BulkUploader() {
           }}
         />
         {!busy && (
-          <button type="button" className="btn-primary" onClick={() => inputRef.current?.click()}>
-            Choose CSV
-          </button>
+          <>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button type="button" className="btn-primary" onClick={() => inputRef.current?.click()}>
+                Choose CSV
+              </button>
+              <a href={TEMPLATE_PATH} download className="btn-secondary">
+                Download template
+              </a>
+            </div>
+            <p className="max-w-md text-xs text-ink-600">
+              In the template, replace the example rows with your own. Only the diagnosis_text column is
+              required, and you can add other columns.
+            </p>
+          </>
         )}
         {state.step === "working" && (
           <div className="w-full max-w-md space-y-3">
